@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kisan Dost – Admin</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --g:#2E7D32; --gd:#1B5E20; --bg:#F4F7F2; --mut:#5F6B5F; --line:#DDE5D8; --red:#C62828; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Naskh Arabic", sans-serif; background:var(--bg); color:#1d261d; }
+  header { background:linear-gradient(135deg,#388E3C,var(--gd)); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:20px; margin:0; flex:1; }
+  header small { opacity:.85; }
+  .wrap { max-width:1100px; margin:0 auto; padding:18px; }
+  .card { background:#fff; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .tabs button { border:1px solid var(--line); background:#fff; padding:10px 18px; border-radius:30px; font-size:15px; cursor:pointer; }
+  .tabs button.on { background:var(--g); color:#fff; border-color:var(--g); }
+  label { display:block; font-size:13px; color:var(--mut); margin:0 0 4px; }
+  input, select, textarea { width:100%; padding:10px 12px; border:1px solid #c9d4c4; border-radius:10px; font-size:15px; font-family:inherit; background:#fff; }
+  textarea { min-height:120px; resize:vertical; }
+  .urdu { direction:rtl; font-size:17px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+  .full { grid-column:1/-1; }
+  .btn { background:var(--g); color:#fff; border:0; padding:11px 20px; border-radius:10px; font-size:15px; cursor:pointer; }
+  .btn.sec { background:#fff; color:var(--g); border:1px solid var(--g); }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:6px 10px; font-size:13px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:600; font-size:13px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; background:#E8F5E9; color:var(--gd); }
+  .pill.off { background:#eee; color:#777; }
+  .msg { padding:10px 14px; border-radius:10px; margin:10px 0; display:none; }
+  .msg.ok { background:#E8F5E9; color:var(--gd); display:block; }
+  .msg.err { background:#FFEBEE; color:var(--red); display:block; }
+  #login { max-width:380px; margin:60px auto; }
+  .hide { display:none !important; }
+  h2 { margin:0 0 12px; font-size:18px; }
+  .muted { color:var(--mut); font-size:13px; }
+  .tablewrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌾 Kisan Dost – Admin Dashboard <small>Developed by HaZu</small></h1>
+  <span id="who" class="hide"></span>
+  <button id="logout" class="btn sec sm hide" style="background:#fff">Logout</button>
+</header>
+
+<div class="wrap">
+  <!-- LOGIN -->
+  <div id="login" class="card">
+    <h2>Admin Login</h2>
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="username">
+    <div style="height:10px"></div>
+    <label>Password</label>
+    <input id="pass" type="password" autocomplete="current-password">
+    <div class="row"><button id="loginBtn" class="btn">Login</button></div>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hide">
+    <div class="tabs">
+      <button data-tab="mandi" class="on">💰 Mandi Rates / منڈی ریٹ</button>
+      <button data-tab="ann">📢 Announcements / اعلانات</button>
+      <button data-tab="guides">📘 Guides / گائیڈز</button>
+    </div>
+    <div id="msg" class="msg"></div>
+
+    <!-- MANDI -->
+    <section id="tab-mandi">
+      <div class="card">
+        <h2 id="mandiFormTitle">Naya rate / نیا ریٹ</h2>
+        <div class="grid">
+          <div><label>Fasal / فصل</label><select id="m_crop"></select></div>
+          <div><label>Mandi ka naam / منڈی</label><input id="m_mandi" class="urdu" list="mandiList" placeholder="مثلاً: اوکاڑہ غلہ منڈی"></div>
+          <div><label>Zila / ضلع</label><select id="m_district"></select></div>
+          <div><label>Kam az kam rate (Rs)</label><input id="m_min" type="number" min="0" step="any"></div>
+          <div><label>Zyada se zyada rate (Rs) – optional</label><input id="m_max" type="number" min="0" step="any"></div>
+          <div><label>Unit</label><select id="m_unit"><option value="maund">Fi Man (40 kg) / فی من</option><option value="kg">Fi Kilo / فی کلو</option></select></div>
+          <div><label>Tareekh / تاریخ</label><input id="m_date" type="date"></div>
+          <div><label>Source / ماخذ</label><input id="m_source" list="sourceList" placeholder="e.g. Market committee, arhti"></div>
+        </div>
+        <datalist id="mandiList"></datalist><datalist id="sourceList"></datalist>
+        <div class="row">
+          <button id="m_save" class="btn">Save rate</button>
+          <button id="m_cancel" class="btn sec hide">Cancel edit</button>
+          <span class="muted">Har din naya rate alag save karein – purane rates history ke liye rehte hain.</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-top:0">
+          <h2 style="flex:1;margin:0">Saved rates</h2>
+          <select id="m_filter" style="width:auto"></select>
+        </div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Date</th><th>Fasal</th><th>Mandi</th><th>Zila</th><th>Rate (Rs)</th><th>Source</th><th></th></tr></thead>
+          <tbody id="m_rows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ANNOUNCEMENTS -->
+    <section id="tab-ann" class="hide">
+      <div class="card">
+        <h2>Naya elaan / نیا اعلان</h2>
+        <div class="grid">
+          <div class="full"><label>Title (Urdu) *</label><input id="a_titleUr" class="urdu"></div>
+          <div class="full"><label>Detail (Urdu)</label><textarea id="a_bodyUr" class="urdu"></textarea></div>
+          <div class="full"><label>Title (English) – optional</label><input id="a_titleEn"></div>
+          <div class="full"><label>Detail (English) – optional</label><textarea id="a_bodyEn"></textarea></div>
+        </div>
+        <div class="row"><button id="a_save" class="btn">Publish</button>
+          <span class="muted">App ke Home par sab se nayi 3 active announcements dikhti hain.</span></div>
+      </div>
+      <div class="card"><h2>Announcements</h2>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Title</th><th>Status</th><th></th></tr></thead><tbody id="a_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- GUIDES -->
+    <section id="tab-guides" class="hide">
+      <div class="card">
+        <h2 id="guideFormTitle">Nayi guide / نئی گائیڈ</h2>
+        <div class="grid">
+          <div><label>Category</label><select id="g_cat"></select></div>
+          <div><label>Fasal (optional)</label><select id="g_crop"></select></div>
+          <div><label>Source / ماخذ *</label><input id="g_source" placeholder="e.g. Punjab Agriculture Dept"></div>
+          <div><label>Verified by</label><input id="g_verified" value="Ateeq (MPhil)"></div>
+          <div class="full"><label>Title (Urdu) *</label><input id="g_titleUr" class="urdu"></div>
+          <div class="full"><label>Guide (Urdu) *</label><textarea id="g_bodyUr" class="urdu" style="min-height:220px"></textarea></div>
+          <div class="full"><label>Title (English) – optional</label><input id="g_titleEn"></div>
+          <div class="full"><label>Guide (English) – optional</label><textarea id="g_bodyEn"></textarea></div>
+          <div><label><input id="g_pub" type="checkbox" checked style="width:auto"> Published (app mein dikhe)</label></div>
+        </div>
+        <div class="row"><button id="g_save" class="btn">Save guide</button>
+          <button id="g_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Guides</h2>
+        <div class="tablewrap"><table><thead><tr><th>Updated</th><th>Title</th><th>Category</th><th>Status</th><th></th></tr></thead><tbody id="g_rows"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, addDoc, setDoc, doc, deleteDoc, updateDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCoKtQ4x7fhg-lVH-RoFxM-dt84p1YebMc",
+  authDomain: "kisan-dost-f6742.firebaseapp.com",
+  projectId: "kisan-dost-f6742",
+  storageBucket: "kisan-dost-f6742.firebasestorage.app",
+  messagingSenderId: "28693630746",
+  appId: "1:28693630746:web:caeab227fa602d5838e6a3"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Same ids as the Android app.
+const CROPS = [["wheat","گندم","Wheat"],["rice","چاول (دھان)","Rice"],["maize","مکئی","Maize"],["cotton","کپاس","Cotton"],
+  ["sugarcane","گنا","Sugarcane"],["potato","آلو","Potato"],["mustard","سرسوں","Mustard"],["tomato","ٹماٹر","Tomato"],["onion","پیاز","Onion"],["other","دیگر","Other"]];
+const DISTRICTS = [["okara","اوکاڑہ","Okara"],["sahiwal","ساہیوال","Sahiwal"],["lahore","لاہور","Lahore"],["kasur","قصور","Kasur"],["faisalabad","فیصل آباد","Faisalabad"]];
+const CATS = [["cultivation","Crop cultivation / فصل کی کاشت"],["soil","Soil preparation / زمین کی تیاری"],["seed","Seed selection / بیج"],["irrigation","Irrigation / آبپاشی"],
+  ["fertilizer","Fertilizers / کھاد"],["pest","Pest management / کیڑے"],["disease","Disease prevention / بیماریاں"],["harvesting","Harvesting / کٹائی"],["storage","Storage / ذخیرہ"]];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+const name = (list, id) => (list.find(x => x[0] === id) || [id, id, id]);
+const fill = (sel, items, blank) => { $(sel).innerHTML = (blank ? `<option value="">${blank}</option>` : "") + items.map(i => `<option value="${i[0]}">${esc(i[1])}${i[2] ? " – " + esc(i[2]) : ""}</option>`).join(""); };
+
+fill("m_crop", CROPS); fill("m_district", DISTRICTS, "—"); fill("m_filter", CROPS, "All crops");
+fill("g_cat", CATS); fill("g_crop", CROPS, "— none —");
+$("m_date").value = today();
+
+function flash(text, ok = true) {
+  const m = $("msg"); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err");
+  clearTimeout(flash.t); flash.t = setTimeout(() => m.className = "msg", 4000);
+}
+
+// ---------- auth ----------
+$("loginBtn").onclick = async () => {
+  const lm = $("loginMsg"); lm.className = "msg";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }
+  catch (e) { lm.textContent = "Login fail: email ya password ghalat hai."; lm.className = "msg err"; }
+};
+$("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = () => signOut(auth);
+onAuthStateChanged(auth, (u) => {
+  $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
+  $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
+  $("who").textContent = u ? u.email : "";
+  if (u) { loadRates(); loadAnn(); loadGuides(); }
+});
+
+// ---------- tabs ----------
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["mandi","ann","guides"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+});
+
+// ---------- mandi rates ----------
+let rates = [], editRate = null;
+async function loadRates() {
+  const snap = await getDocs(query(collection(db, "mandi_rates"), orderBy("date", "desc"), limit(500)));
+  rates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  $("mandiList").innerHTML = [...new Set(rates.map(r => r.mandi))].map(m => `<option value="${esc(m)}">`).join("");
+  $("sourceList").innerHTML = [...new Set(rates.map(r => r.source).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join("");
+  renderRates();
+}
+function renderRates() {
+  const f = $("m_filter").value;
+  $("m_rows").innerHTML = rates.filter(r => !f || r.cropId === f).map(r => `
+    <tr><td>${esc(r.date)}</td><td>${esc(name(CROPS, r.cropId)[1])}</td><td class="urdu" style="text-align:right">${esc(r.mandi)}</td>
+    <td>${esc(name(DISTRICTS, r.districtId)[2] || "")}</td>
+    <td><b>${esc(r.minRate)}${r.maxRate ? " – " + esc(r.maxRate) : ""}</b> / ${r.unit === "kg" ? "kg" : "man"}</td><td>${esc(r.source)}</td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-copy="${r.id}" title="Same rate, today's date">Aaj ke liye copy</button>
+      <button class="btn sec sm" data-edit="${r.id}">Edit</button> <button class="btn red sm" data-del="${r.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">Abhi koi rate nahi.</td></tr>`;
+}
+$("m_filter").onchange = renderRates;
+function fillRate(r, asNew) {
+  $("m_crop").value = r.cropId; $("m_mandi").value = r.mandi; $("m_district").value = r.districtId || "";
+  $("m_min").value = r.minRate; $("m_max").value = r.maxRate ?? ""; $("m_unit").value = r.unit || "maund";
+  $("m_date").value = asNew ? today() : r.date; $("m_source").value = r.source || "";
+  editRate = asNew ? null : r.id;
+  $("mandiFormTitle").textContent = asNew ? "Naya rate (copy) / نیا ریٹ" : "Edit rate";
+  $("m_cancel").classList.toggle("hide", asNew);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("m_rows").onclick = async (e) => {
+  const t = e.target, id = t.dataset.edit || t.dataset.del || t.dataset.copy; if (!id) return;
+  const r = rates.find(x => x.id === id);
+  if (t.dataset.edit) fillRate(r, false);
+  if (t.dataset.copy) fillRate(r, true);
+  if (t.dataset.del && confirm("Ye rate delete karna hai?")) {
+    try { await deleteDoc(doc(db, "mandi_rates", id)); flash("Rate delete ho gaya"); loadRates(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+function resetRate() { editRate = null; $("m_min").value = ""; $("m_max").value = ""; $("m_date").value = today();
+  $("mandiFormTitle").textContent = "Naya rate / نیا ریٹ"; $("m_cancel").classList.add("hide"); }
+$("m_cancel").onclick = resetRate;
+$("m_save").onclick = async () => {
+  const min = parseFloat($("m_min").value), maxRaw = $("m_max").value.trim(), max = maxRaw ? parseFloat(maxRaw) : null;
+  const mandi = $("m_mandi").value.trim(), date = $("m_date").value;
+  if (!mandi || !date || !(min > 0)) return flash("Mandi, tareekh aur rate lazmi hain.", false);
+  if (max !== null && max < min) return flash("Zyada rate kam rate se chhota nahi ho sakta.", false);
+  const data = { cropId: $("m_crop").value, mandi, districtId: $("m_district").value || null, minRate: min, maxRate: max,
+    unit: $("m_unit").value, date, source: $("m_source").value.trim(), updatedAt: new Date().toISOString() };
+  try {
+    if (editRate) await setDoc(doc(db, "mandi_rates", editRate), data); else await addDoc(collection(db, "mandi_rates"), data);
+    flash("Rate save ho gaya ✅"); resetRate(); loadRates();
+  } catch (err) { flash("Save nahi hua: " + err.message, false); }
+};
+
+// ---------- announcements ----------
+let anns = [];
+async function loadAnn() {
+  const snap = await getDocs(collection(db, "announcements"));
+  anns = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  $("a_rows").innerHTML = anns.map(a => `<tr><td>${esc(String(a.createdAt).slice(0,10))}</td><td class="urdu" style="text-align:right">${esc(a.titleUr)}</td>
+    <td><span class="pill ${a.active === false ? "off" : ""}">${a.active === false ? "Hidden" : "Active"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-toggle="${a.id}">${a.active === false ? "Show" : "Hide"}</button>
+    <button class="btn red sm" data-del="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Abhi koi elaan nahi.</td></tr>`;
+}
+$("a_save").onclick = async () => {
+  const titleUr = $("a_titleUr").value.trim(); if (!titleUr) return flash("Urdu title lazmi hai.", false);
+  try {
+    await addDoc(collection(db, "announcements"), { titleUr, bodyUr: $("a_bodyUr").value.trim(), titleEn: $("a_titleEn").value.trim(),
+      bodyEn: $("a_bodyEn").value.trim(), active: true, createdAt: new Date().toISOString() });
+    ["a_titleUr","a_bodyUr","a_titleEn","a_bodyEn"].forEach(i => $(i).value = "");
+    flash("Elaan publish ho gaya ✅"); loadAnn();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+$("a_rows").onclick = async (e) => {
+  const t = e.target;
+  try {
+    if (t.dataset.toggle) { const a = anns.find(x => x.id === t.dataset.toggle); await updateDoc(doc(db, "announcements", a.id), { active: a.active === false }); loadAnn(); }
+    if (t.dataset.del && confirm("Delete?")) { await deleteDoc(doc(db, "announcements", t.dataset.del)); loadAnn(); }
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+
+// ---------- guides ----------
+let guides = [], editGuide = null;
+async function loadGuides() {
+  const snap = await getDocs(collection(db, "guides"));
+  guides = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+  $("g_rows").innerHTML = guides.map(g => `<tr><td>${esc(g.updated)}</td><td class="urdu" style="text-align:right">${esc(g.titleUr)}</td>
+    <td>${esc(name(CATS, g.category)[1])}</td><td><span class="pill ${g.published === false ? "off" : ""}">${g.published === false ? "Draft" : "Published"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${g.id}">Edit</button> <button class="btn red sm" data-del="${g.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">Abhi koi guide nahi.</td></tr>`;
+}
+function resetGuide() { editGuide = null; ["g_titleUr","g_bodyUr","g_titleEn","g_bodyEn"].forEach(i => $(i).value = "");
+  $("g_pub").checked = true; $("guideFormTitle").textContent = "Nayi guide / نئی گائیڈ"; $("g_cancel").classList.add("hide"); }
+$("g_cancel").onclick = resetGuide;
+$("g_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const g = guides.find(x => x.id === t.dataset.edit); editGuide = g.id;
+    $("g_cat").value = g.category; $("g_crop").value = g.cropId || ""; $("g_source").value = g.source || ""; $("g_verified").value = g.verifiedBy || "";
+    $("g_titleUr").value = g.titleUr || ""; $("g_bodyUr").value = g.bodyUr || ""; $("g_titleEn").value = g.titleEn || ""; $("g_bodyEn").value = g.bodyEn || "";
+    $("g_pub").checked = g.published !== false; $("guideFormTitle").textContent = "Edit guide"; $("g_cancel").classList.remove("hide");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Ye guide delete karni hai?")) {
+    try { await deleteDoc(doc(db, "guides", t.dataset.del)); flash("Guide delete ho gayi"); loadGuides(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+$("g_save").onclick = async () => {
+  const titleUr = $("g_titleUr").value.trim(), bodyUr = $("g_bodyUr").value.trim(), source = $("g_source").value.trim();
+  if (!titleUr || !bodyUr || !source) return flash("Urdu title, Urdu guide aur source lazmi hain.", false);
+  const id = editGuide || ("g" + Date.now());
+  const data = { id, category: $("g_cat").value, cropId: $("g_crop").value || null, titleUr, bodyUr,
+    titleEn: $("g_titleEn").value.trim(), bodyEn: $("g_bodyEn").value.trim(), source,
+    verifiedBy: $("g_verified").value.trim(), updated: today(), published: $("g_pub").checked };
+  try { await setDoc(doc(db, "guides", id), data); flash("Guide save ho gayi ✅"); resetGuide(); loadGuides(); }
+  catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+</script>
+</body>
+</html>
