@@ -41,6 +41,9 @@
   h2 { margin:0 0 12px; font-size:18px; }
   .muted { color:var(--mut); font-size:13px; }
   .tablewrap { overflow-x:auto; }
+  .stat { background:#fff; border-radius:14px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .stat b { display:block; font-size:22px; color:var(--gd); }
+  .stat span { font-size:12px; color:var(--mut); }
 </style>
 </head>
 <body>
@@ -70,6 +73,7 @@
       <button data-tab="ann">📢 Announcements / اعلانات</button>
       <button data-tab="guides">📘 Guides / گائیڈز</button>
     </div>
+    <div id="stats" class="grid" style="margin-bottom:14px"></div>
     <div id="msg" class="msg"></div>
 
     <!-- MANDI -->
@@ -105,6 +109,7 @@
       <div class="card">
         <div class="row" style="margin-top:0">
           <h2 style="flex:1;margin:0">Saved rates</h2>
+          <button id="m_bulk" class="btn sec sm" title="Copy all rates of the latest date to today">⚡ Aakhri din ke saare rates aaj ke liye copy</button>
           <select id="m_filter" style="width:auto"></select>
         </div>
         <div class="tablewrap"><table>
@@ -226,7 +231,17 @@ async function loadRates() {
   rates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   $("mandiList").innerHTML = [...new Set(rates.map(r => r.mandi))].map(m => `<option value="${esc(m)}">`).join("");
   $("sourceList").innerHTML = [...new Set(rates.map(r => r.source).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join("");
-  renderRates();
+  renderRates(); renderStats();
+}
+function renderStats() {
+  const last = rates.length ? rates[0].date : "—";
+  const lastCount = rates.filter(r => r.date === last).length;
+  $("stats").innerHTML = [
+    [rates.length, "Kul mandi rates"],
+    [last, "Aakhri tareekh (" + lastCount + " rates)"],
+    [anns.filter(a => a.active !== false).length, "Active elaan"],
+    [guides.filter(g => g.published !== false).length, "Published guides"],
+  ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
 }
 function renderRates() {
   const f = $("m_filter").value;
@@ -239,6 +254,20 @@ function renderRates() {
     || `<tr><td colspan="7" class="muted">Abhi koi rate nahi.</td></tr>`;
 }
 $("m_filter").onchange = renderRates;
+$("m_bulk").onclick = async () => {
+  if (!rates.length) return flash("Abhi koi rate nahi.", false);
+  const last = rates[0].date, t = today();
+  if (last === t) return flash("Aaj ke rates pehle se maujood hain - unhein Edit kar lein.", false);
+  const src = rates.filter(r => r.date === last);
+  if (!confirm(`${last} ke ${src.length} rates aaj (${t}) ke liye copy karne hain?\nPhir jo rate badla ho usay Edit kar lein.`)) return;
+  try {
+    for (const r of src) {
+      const { id, ...rest } = r;
+      await addDoc(collection(db, "mandi_rates"), { ...rest, date: t, updatedAt: new Date().toISOString() });
+    }
+    flash(src.length + " rates aaj ke liye copy ho gaye ✅"); loadRates();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
 function fillRate(r, asNew) {
   $("m_crop").value = r.cropId; $("m_mandi").value = r.mandi; $("m_district").value = r.districtId || "";
   $("m_min").value = r.minRate; $("m_max").value = r.maxRate ?? ""; $("m_unit").value = r.unit || "maund";
@@ -286,6 +315,7 @@ async function loadAnn() {
     <td><span class="pill ${a.active === false ? "off" : ""}">${a.active === false ? "Hidden" : "Active"}</span></td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-toggle="${a.id}">${a.active === false ? "Show" : "Hide"}</button>
     <button class="btn red sm" data-del="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Abhi koi elaan nahi.</td></tr>`;
+  renderStats();
 }
 $("a_save").onclick = async () => {
   const titleUr = $("a_titleUr").value.trim(); if (!titleUr) return flash("Urdu title lazmi hai.", false);
@@ -313,6 +343,7 @@ async function loadGuides() {
     <td>${esc(name(CATS, g.category)[1])}</td><td><span class="pill ${g.published === false ? "off" : ""}">${g.published === false ? "Draft" : "Published"}</span></td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${g.id}">Edit</button> <button class="btn red sm" data-del="${g.id}">Delete</button></td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">Abhi koi guide nahi.</td></tr>`;
+  renderStats();
 }
 function resetGuide() { editGuide = null; ["g_titleUr","g_bodyUr","g_titleEn","g_bodyEn"].forEach(i => $(i).value = "");
   $("g_pub").checked = true; $("guideFormTitle").textContent = "Nayi guide / نئی گائیڈ"; $("g_cancel").classList.add("hide"); }
