@@ -72,6 +72,8 @@
       <button data-tab="mandi" class="on">💰 Mandi Rates / منڈی ریٹ</button>
       <button data-tab="ann">📢 Announcements / اعلانات</button>
       <button data-tab="guides">📘 Guides / گائیڈز</button>
+      <button data-tab="inputs">🧪 Khaad/Dawai Rates</button>
+      <button data-tab="shops">🏪 Dukanen / Suppliers</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
     <div id="msg" class="msg"></div>
@@ -159,6 +161,55 @@
         <div class="tablewrap"><table><thead><tr><th>Updated</th><th>Title</th><th>Category</th><th>Status</th><th></th></tr></thead><tbody id="g_rows"></tbody></table></div>
       </div>
     </section>
+
+    <!-- INPUT PRICES -->
+    <section id="tab-inputs" class="hide">
+      <div class="card">
+        <h2 id="inputFormTitle">Naya khaad/dawai rate</h2>
+        <div class="grid">
+          <div><label>Naam * (e.g. DAP, Urea, یوریا)</label><input id="i_name"></div>
+          <div><label>Qisam</label><select id="i_cat">
+            <option value="fertilizer">Khaad / Fertilizer</option><option value="pesticide">Spray / Dawai</option>
+            <option value="seed">Beej / Seed</option><option value="fuel">Diesel / Tel</option><option value="other">Deegar</option></select></div>
+          <div><label>Qeemat (Rs) *</label><input id="i_price" type="number" min="0" step="any"></div>
+          <div><label>Unit</label><select id="i_unit">
+            <option value="bag">Fi Bori</option><option value="kg">Fi Kilo</option><option value="litre">Fi Litre</option>
+            <option value="packet">Fi Packet</option><option value="bottle">Fi Botal</option></select></div>
+          <div><label>Size (optional, e.g. 50 kg, 1 litre)</label><input id="i_size"></div>
+          <div><label>Zila (optional)</label><select id="i_district"></select></div>
+          <div><label>Tareekh</label><input id="i_date" type="date"></div>
+          <div><label>Source</label><input id="i_source" placeholder="e.g. dealer, market"></div>
+        </div>
+        <div class="row"><button id="i_save" class="btn">Save</button><button id="i_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Saved prices</h2>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Naam</th><th>Qisam</th><th>Qeemat</th><th>Zila</th><th></th></tr></thead><tbody id="i_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- SUPPLIERS -->
+    <section id="tab-shops" class="hide">
+      <div class="card">
+        <h2 id="shopFormTitle">Nayi dukan / supplier</h2>
+        <div class="grid">
+          <div><label>Naam *</label><input id="sh_name"></div>
+          <div><label>Qisam</label><select id="sh_cat">
+            <option value="seed">Beej</option><option value="fertilizer">Khaad</option><option value="pesticide">Spray / Dawai</option>
+            <option value="machinery">Machinery / Auzaar</option><option value="tractor">Tractor service</option><option value="other">Deegar</option></select></div>
+          <div><label>Zila</label><select id="sh_district"></select></div>
+          <div><label>Phone (e.g. 03001234567)</label><input id="sh_phone"></div>
+          <div><label>WhatsApp (khali = wohi phone)</label><input id="sh_wa"></div>
+          <div class="full"><label>Pata / Address</label><input id="sh_addr"></div>
+          <div class="full"><label>Note (optional)</label><input id="sh_note"></div>
+          <div><label><input id="sh_verified" type="checkbox" style="width:auto"> Verified (tasdeeq shuda)</label></div>
+          <div><label><input id="sh_active" type="checkbox" checked style="width:auto"> Active (app mein dikhe)</label></div>
+        </div>
+        <div class="row"><button id="sh_save" class="btn">Save</button><button id="sh_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Dukanen</h2>
+        <div class="tablewrap"><table><thead><tr><th>Naam</th><th>Qisam</th><th>Zila</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="sh_rows"></tbody></table></div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -215,13 +266,13 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); }
 });
 
 // ---------- tabs ----------
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["mandi","ann","guides"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+  ["mandi","ann","guides","inputs","shops"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
 });
 
 // ---------- mandi rates ----------
@@ -370,6 +421,81 @@ $("g_save").onclick = async () => {
     verifiedBy: $("g_verified").value.trim(), updated: today(), published: $("g_pub").checked };
   try { await setDoc(doc(db, "guides", id), data); flash("Guide save ho gayi ✅"); resetGuide(); loadGuides(); }
   catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+
+// ---------- input prices ----------
+fill("i_district", DISTRICTS, "— sab zilay —"); fill("sh_district", DISTRICTS, "—");
+$("i_date").value = today();
+let inputs = [], editInput = null;
+const INPUT_CATS = { fertilizer: "Khaad", pesticide: "Dawai", seed: "Beej", fuel: "Diesel/Tel", other: "Deegar" };
+async function loadInputs() {
+  const snap = await getDocs(query(collection(db, "input_prices"), orderBy("date", "desc"), limit(500)));
+  inputs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  $("i_rows").innerHTML = inputs.map(p => `<tr><td>${esc(p.date)}</td><td>${esc(p.name)}</td><td>${esc(INPUT_CATS[p.category] || p.category)}</td>
+    <td><b>${esc(p.price)}</b> / ${esc(p.unit)}${p.packSize ? " (" + esc(p.packSize) + ")" : ""}</td><td>${esc(name(DISTRICTS, p.districtId)[2] || "Sab")}</td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${p.id}">Edit</button> <button class="btn red sm" data-del="${p.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">Abhi koi rate nahi.</td></tr>`;
+}
+function resetInput() { editInput = null; $("i_price").value = ""; $("i_date").value = today();
+  $("inputFormTitle").textContent = "Naya khaad/dawai rate"; $("i_cancel").classList.add("hide"); }
+$("i_cancel").onclick = resetInput;
+$("i_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const p = inputs.find(x => x.id === t.dataset.edit); editInput = p.id;
+    $("i_name").value = p.name; $("i_cat").value = p.category; $("i_price").value = p.price; $("i_unit").value = p.unit || "bag";
+    $("i_size").value = p.packSize || ""; $("i_district").value = p.districtId || ""; $("i_date").value = p.date; $("i_source").value = p.source || "";
+    $("inputFormTitle").textContent = "Edit rate"; $("i_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "input_prices", t.dataset.del)); loadInputs(); } catch (err) { flash("Error: " + err.message, false); } }
+};
+$("i_save").onclick = async () => {
+  const nm = $("i_name").value.trim(), price = parseFloat($("i_price").value), date = $("i_date").value;
+  if (!nm || !(price > 0) || !date) return flash("Naam, qeemat aur tareekh lazmi hain.", false);
+  const data = { name: nm, category: $("i_cat").value, price, unit: $("i_unit").value, packSize: $("i_size").value.trim(),
+    districtId: $("i_district").value || null, date, source: $("i_source").value.trim(), updatedAt: new Date().toISOString() };
+  try {
+    if (editInput) await setDoc(doc(db, "input_prices", editInput), data); else await addDoc(collection(db, "input_prices"), data);
+    flash("Rate save ho gaya ✅"); resetInput(); loadInputs();
+  } catch (err) { flash("Save nahi hua: " + err.message, false); }
+};
+
+// ---------- suppliers ----------
+let shops = [], editShop = null;
+const SHOP_CATS = { seed: "Beej", fertilizer: "Khaad", pesticide: "Dawai", machinery: "Machinery", tractor: "Tractor", other: "Deegar" };
+async function loadShops() {
+  const snap = await getDocs(collection(db, "suppliers"));
+  shops = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  $("sh_rows").innerHTML = shops.map(x => `<tr><td>${esc(x.name)}${x.verified ? " ✔️" : ""}</td><td>${esc(SHOP_CATS[x.category] || x.category)}</td>
+    <td>${esc(name(DISTRICTS, x.districtId)[2] || "")}</td><td>${esc(x.phone)}</td>
+    <td><span class="pill ${x.active === false ? "off" : ""}">${x.active === false ? "Hidden" : "Active"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">Abhi koi dukan nahi.</td></tr>`;
+}
+function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr","sh_note"].forEach(i => $(i).value = "");
+  $("sh_verified").checked = false; $("sh_active").checked = true; $("shopFormTitle").textContent = "Nayi dukan / supplier"; $("sh_cancel").classList.add("hide"); }
+$("sh_cancel").onclick = resetShop;
+$("sh_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const x = shops.find(y => y.id === t.dataset.edit); editShop = x.id;
+    $("sh_name").value = x.name || ""; $("sh_cat").value = x.category || "other"; $("sh_district").value = x.districtId || "";
+    $("sh_phone").value = x.phone || ""; $("sh_wa").value = x.whatsapp || ""; $("sh_addr").value = x.address || ""; $("sh_note").value = x.note || "";
+    $("sh_verified").checked = !!x.verified; $("sh_active").checked = x.active !== false;
+    $("shopFormTitle").textContent = "Edit dukan"; $("sh_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "suppliers", t.dataset.del)); loadShops(); } catch (err) { flash("Error: " + err.message, false); } }
+};
+$("sh_save").onclick = async () => {
+  const nm = $("sh_name").value.trim();
+  if (!nm) return flash("Naam lazmi hai.", false);
+  const data = { name: nm, category: $("sh_cat").value, districtId: $("sh_district").value || null, phone: $("sh_phone").value.trim(),
+    whatsapp: $("sh_wa").value.trim(), address: $("sh_addr").value.trim(), note: $("sh_note").value.trim(),
+    verified: $("sh_verified").checked, active: $("sh_active").checked, updatedAt: new Date().toISOString() };
+  try {
+    if (editShop) await setDoc(doc(db, "suppliers", editShop), data); else await addDoc(collection(db, "suppliers"), data);
+    flash("Dukan save ho gayi ✅"); resetShop(); loadShops();
+  } catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
 </script>
 </body>
