@@ -82,7 +82,16 @@
           <div><label>Zila / ضلع</label><select id="m_district"></select></div>
           <div><label>Kam az kam rate (Rs)</label><input id="m_min" type="number" min="0" step="any"></div>
           <div><label>Zyada se zyada rate (Rs) – optional</label><input id="m_max" type="number" min="0" step="any"></div>
-          <div><label>Unit</label><select id="m_unit"><option value="maund">Fi Man (40 kg) / فی من</option><option value="kg">Fi Kilo / فی کلو</option></select></div>
+          <div><label>Unit / اکائی</label><select id="m_unit">
+            <option value="maund">Fi Man (40 kg) / فی من</option>
+            <option value="kg">Fi Kilo / فی کلو</option>
+            <option value="bag">Fi Bori / فی بوری</option>
+            <option value="tora">Fi Tora / فی توڑا</option>
+            <option value="crate">Fi Peti (crate) / فی پیٹی</option>
+            <option value="dozen">Fi Darjan / فی درجن</option>
+            <option value="piece">Fi Adad / فی عدد</option>
+          </select></div>
+          <div id="m_weightBox"><label>Bori/Tora/Peti ka wazan (kg) – optional</label><input id="m_weight" type="number" min="0" step="any" placeholder="e.g. 100"></div>
           <div><label>Tareekh / تاریخ</label><input id="m_date" type="date"></div>
           <div><label>Source / ماخذ</label><input id="m_source" list="sourceList" placeholder="e.g. Market committee, arhti"></div>
         </div>
@@ -174,6 +183,8 @@ const CATS = [["cultivation","Crop cultivation / فصل کی کاشت"],["soil",
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const UNIT_NAMES = { maund: "man", kg: "kg", bag: "bori", tora: "tora", crate: "peti", dozen: "darjan", piece: "adad" };
+const isContainer = (u) => u === "bag" || u === "tora" || u === "crate";
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
 const name = (list, id) => (list.find(x => x[0] === id) || [id, id, id]);
 const fill = (sel, items, blank) => { $(sel).innerHTML = (blank ? `<option value="">${blank}</option>` : "") + items.map(i => `<option value="${i[0]}">${esc(i[1])}${i[2] ? " – " + esc(i[2]) : ""}</option>`).join(""); };
@@ -222,7 +233,7 @@ function renderRates() {
   $("m_rows").innerHTML = rates.filter(r => !f || r.cropId === f).map(r => `
     <tr><td>${esc(r.date)}</td><td>${esc(name(CROPS, r.cropId)[1])}</td><td class="urdu" style="text-align:right">${esc(r.mandi)}</td>
     <td>${esc(name(DISTRICTS, r.districtId)[2] || "")}</td>
-    <td><b>${esc(r.minRate)}${r.maxRate ? " – " + esc(r.maxRate) : ""}</b> / ${r.unit === "kg" ? "kg" : "man"}</td><td>${esc(r.source)}</td>
+    <td><b>${esc(r.minRate)}${r.maxRate ? " – " + esc(r.maxRate) : ""}</b> / ${esc(UNIT_NAMES[r.unit] || "man")}${r.weightKg ? " (" + esc(r.weightKg) + " kg)" : ""}</td><td>${esc(r.source)}</td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-copy="${r.id}" title="Same rate, today's date">Aaj ke liye copy</button>
       <button class="btn sec sm" data-edit="${r.id}">Edit</button> <button class="btn red sm" data-del="${r.id}">Delete</button></td></tr>`).join("")
     || `<tr><td colspan="7" class="muted">Abhi koi rate nahi.</td></tr>`;
@@ -231,6 +242,7 @@ $("m_filter").onchange = renderRates;
 function fillRate(r, asNew) {
   $("m_crop").value = r.cropId; $("m_mandi").value = r.mandi; $("m_district").value = r.districtId || "";
   $("m_min").value = r.minRate; $("m_max").value = r.maxRate ?? ""; $("m_unit").value = r.unit || "maund";
+  $("m_weight").value = r.weightKg ?? ""; toggleWeight();
   $("m_date").value = asNew ? today() : r.date; $("m_source").value = r.source || "";
   editRate = asNew ? null : r.id;
   $("mandiFormTitle").textContent = asNew ? "Naya rate (copy) / نیا ریٹ" : "Edit rate";
@@ -246,6 +258,8 @@ $("m_rows").onclick = async (e) => {
     try { await deleteDoc(doc(db, "mandi_rates", id)); flash("Rate delete ho gaya"); loadRates(); } catch (err) { flash("Error: " + err.message, false); }
   }
 };
+function toggleWeight() { $("m_weightBox").style.display = isContainer($("m_unit").value) ? "" : "none"; if (!isContainer($("m_unit").value)) $("m_weight").value = ""; }
+$("m_unit").onchange = toggleWeight; toggleWeight();
 function resetRate() { editRate = null; $("m_min").value = ""; $("m_max").value = ""; $("m_date").value = today();
   $("mandiFormTitle").textContent = "Naya rate / نیا ریٹ"; $("m_cancel").classList.add("hide"); }
 $("m_cancel").onclick = resetRate;
@@ -255,7 +269,8 @@ $("m_save").onclick = async () => {
   if (!mandi || !date || !(min > 0)) return flash("Mandi, tareekh aur rate lazmi hain.", false);
   if (max !== null && max < min) return flash("Zyada rate kam rate se chhota nahi ho sakta.", false);
   const data = { cropId: $("m_crop").value, mandi, districtId: $("m_district").value || null, minRate: min, maxRate: max,
-    unit: $("m_unit").value, date, source: $("m_source").value.trim(), updatedAt: new Date().toISOString() };
+    unit: $("m_unit").value, weightKg: isContainer($("m_unit").value) && parseFloat($("m_weight").value) > 0 ? parseFloat($("m_weight").value) : null,
+    date, source: $("m_source").value.trim(), updatedAt: new Date().toISOString() };
   try {
     if (editRate) await setDoc(doc(db, "mandi_rates", editRate), data); else await addDoc(collection(db, "mandi_rates"), data);
     flash("Rate save ho gaya ✅"); resetRate(); loadRates();
