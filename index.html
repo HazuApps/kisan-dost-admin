@@ -76,6 +76,7 @@
       <button data-tab="shops">🏪 Dukanen / Suppliers</button>
       <button data-tab="reqs">📝 Dukan darkhwastein <span id="reqCount" class="pill" style="display:none"></span></button>
       <button data-tab="promo">🖼️ Promotions / Ishtihar</button>
+      <button data-tab="users">👥 Users</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
     <div id="msg" class="msg"></div>
@@ -223,6 +224,22 @@
       </div>
     </section>
 
+    <!-- USERS (profiles shared from the app) -->
+    <section id="tab-users" class="hide">
+      <div class="card"><h2>App users (jinhon ne profile share ki)</h2>
+        <p class="muted">Sirf wo log jo Google se login hain aur profile mein "team ko dikhayein" ON hai. Phone / WhatsApp par click kar ke rabta karein.</p>
+        <div id="u_stats" class="row" style="gap:10px;flex-wrap:wrap"></div>
+        <div class="grid" style="margin-top:12px">
+          <div><label>Talash (naam, gaon, phone)</label><input id="u_q" placeholder="e.g. Ali / 0300"></div>
+          <div><label>Qisam</label><select id="u_role"><option value="">Sab</option><option value="farmer">Kisan</option>
+            <option value="shopkeeper">Dukandaar</option><option value="both">Kisan + Dukandaar</option><option value="other">Deegar</option></select></div>
+          <div><label>Zila</label><select id="u_district"></select></div>
+          <div style="align-self:end"><button id="u_csv" class="btn sec" type="button">⬇️ Excel (CSV) download</button></div>
+        </div>
+        <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Naam</th><th>Qisam</th><th>Ilaqa</th><th>Kheti / Dukan</th><th>Rabta</th><th>Update</th></tr></thead><tbody id="u_rows"></tbody></table></div>
+      </div>
+    </section>
+
     <!-- PROMOTIONS -->
     <section id="tab-promo" class="hide">
       <div class="card">
@@ -304,13 +321,13 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadPromos(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadPromos(); loadUsers(); }
 });
 
 // ---------- tabs ----------
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["mandi","ann","guides","inputs","shops","reqs","promo"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+  ["mandi","ann","guides","inputs","shops","reqs","promo","users"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
 });
 
 // ---------- mandi rates ----------
@@ -575,6 +592,54 @@ $("rq_rows").onclick = async (e) => {
     try { await deleteDoc(doc(db, "shop_requests", t.dataset.no)); flash("Reject ho gayi."); loadReqs(); }
     catch (err) { flash("Error: " + err.message, false); }
   }
+};
+
+// ---------- users ----------
+let users = [];
+const ROLES = { farmer: "🌾 Kisan", shopkeeper: "🏪 Dukandaar", both: "🌾🏪 Dono", other: "👤 Deegar" };
+const LAND = { own: "apni", lease: "theka", both: "apni+theka" };
+const WATER = { tubewell: "tubewell", canal: "nehar", both: "tubewell+nehar", rain: "barani" };
+const cropNames = (ids) => String(ids || "").split(",").filter(Boolean).map(id => name(CROPS, id)[2]).join(", ");
+const digits = (p) => String(p || "").replace(/[^0-9]/g, "");
+const waNum = (p) => { const d = digits(p); return d.startsWith("0") ? "92" + d.slice(1) : d; };
+fill("u_district", DISTRICTS, "Sab zilay");
+async function loadUsers() {
+  const snap = await getDocs(collection(db, "profiles"));
+  users = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  const count = (f) => users.filter(f).length;
+  const chip = (t, n) => `<span class="pill" style="font-size:14px;padding:6px 12px">${t}: <b>${n}</b></span>`;
+  $("u_stats").innerHTML = chip("Kul", users.length) +
+    Object.entries(ROLES).map(([k, v]) => chip(v, count(u => u.role === k))).join("") +
+    DISTRICTS.map(d => chip(d[2], count(u => u.district === d[0]))).join("");
+  renderUsers();
+}
+function filteredUsers() {
+  const q = $("u_q").value.trim().toLowerCase(), r = $("u_role").value, d = $("u_district").value;
+  return users.filter(u => (!r || u.role === r) && (!d || u.district === d) &&
+    (!q || [u.name, u.village, u.tehsil, u.phone, u.email, u.shopName].join(" ").toLowerCase().includes(q)));
+}
+function renderUsers() {
+  $("u_rows").innerHTML = filteredUsers().map(u => {
+    const farm = [u.acres ? `${esc(u.acres)} acre` : "", LAND[u.landType] || "", WATER[u.water] || "", cropNames(u.crops)].filter(Boolean).join(" • ");
+    const shop = [u.shopName, u.shopItems].filter(Boolean).map(esc).join(" • ");
+    const ph = digits(u.phone);
+    return `<tr><td><b>${esc(u.name || "—")}</b><br><span class="muted">${esc(u.email || "")}</span>${u.about ? `<br><span class="muted">${esc(u.about)}</span>` : ""}</td>
+      <td>${esc(ROLES[u.role] || "—")}${u.experience ? `<br><span class="muted">${esc(u.experience)} saal</span>` : ""}</td>
+      <td>${esc(name(DISTRICTS, u.district)[2] || "")}${u.tehsil ? `, ${esc(u.tehsil)}` : ""}${u.village ? `<br><span class="muted">${esc(u.village)}</span>` : ""}</td>
+      <td>${farm ? esc(farm) : ""}${farm && shop ? "<br>" : ""}${shop}</td>
+      <td style="white-space:nowrap">${ph ? `<a href="tel:${ph}">📞 ${esc(u.phone)}</a><br><a href="https://wa.me/${waNum(u.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+        ${u.email ? `<br><a href="mailto:${esc(u.email)}">✉️ Email</a>` : ""}</td>
+      <td>${esc(String(u.updatedAt || "").slice(0, 10))}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">Abhi koi user nahi.</td></tr>`;
+}
+["u_q", "u_role", "u_district"].forEach(id => $(id).addEventListener("input", renderUsers));
+$("u_csv").onclick = () => {
+  const cols = ["name","email","phone","role","district","tehsil","village","acres","landType","water","crops","experience","shopName","shopItems","about","updatedAt"];
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = "\uFEFF" + [cols.join(","), ...filteredUsers().map(u => cols.map(c => q(c === "crops" ? cropNames(u.crops) : u[c])).join(","))].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `kisan-dost-users-${today()}.csv`; a.click();
 };
 
 // ---------- promotions ----------
