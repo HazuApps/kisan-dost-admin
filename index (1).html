@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kisan Dost – Admin</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --g:#2E7D32; --gd:#1B5E20; --bg:#F4F7F2; --mut:#5F6B5F; --line:#DDE5D8; --red:#C62828; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Naskh Arabic", sans-serif; background:var(--bg); color:#1d261d; }
+  header { background:linear-gradient(135deg,#388E3C,var(--gd)); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:20px; margin:0; flex:1; }
+  header small { opacity:.85; }
+  .wrap { max-width:1100px; margin:0 auto; padding:18px; }
+  .card { background:#fff; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .tabs button { border:1px solid var(--line); background:#fff; padding:10px 18px; border-radius:30px; font-size:15px; cursor:pointer; }
+  .tabs button.on { background:var(--g); color:#fff; border-color:var(--g); }
+  label { display:block; font-size:13px; color:var(--mut); margin:0 0 4px; }
+  input, select, textarea { width:100%; padding:10px 12px; border:1px solid #c9d4c4; border-radius:10px; font-size:15px; font-family:inherit; background:#fff; }
+  textarea { min-height:120px; resize:vertical; }
+  .urdu { direction:rtl; font-size:17px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+  .full { grid-column:1/-1; }
+  .btn { background:var(--g); color:#fff; border:0; padding:11px 20px; border-radius:10px; font-size:15px; cursor:pointer; }
+  .btn.sec { background:#fff; color:var(--g); border:1px solid var(--g); }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:6px 10px; font-size:13px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:600; font-size:13px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; background:#E8F5E9; color:var(--gd); }
+  .pill.off { background:#eee; color:#777; }
+  .msg { padding:10px 14px; border-radius:10px; margin:10px 0; display:none; }
+  .msg.ok { background:#E8F5E9; color:var(--gd); display:block; }
+  .msg.err { background:#FFEBEE; color:var(--red); display:block; }
+  #login { max-width:380px; margin:60px auto; }
+  .hide { display:none !important; }
+  h2 { margin:0 0 12px; font-size:18px; }
+  .muted { color:var(--mut); font-size:13px; }
+  .tablewrap { overflow-x:auto; }
+  .stat { background:#fff; border-radius:14px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .stat b { display:block; font-size:22px; color:var(--gd); }
+  .stat span { font-size:12px; color:var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌾 Kisan Dost – Admin Dashboard <small>Developed by HaZu</small></h1>
+  <span id="who" class="hide"></span>
+  <button id="logout" class="btn sec sm hide" style="background:#fff">Logout</button>
+</header>
+
+<div class="wrap">
+  <!-- LOGIN -->
+  <div id="login" class="card">
+    <h2>Admin Login</h2>
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="username">
+    <div style="height:10px"></div>
+    <label>Password</label>
+    <input id="pass" type="password" autocomplete="current-password">
+    <div class="row"><button id="loginBtn" class="btn">Login</button></div>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hide">
+    <div class="tabs">
+      <button data-tab="mandi" class="on">💰 Mandi Rates / منڈی ریٹ</button>
+      <button data-tab="ann">📢 Announcements / اعلانات</button>
+      <button data-tab="guides">📘 Guides / گائیڈز</button>
+      <button data-tab="inputs">🧪 Khaad/Dawai Rates</button>
+      <button data-tab="shops">🏪 Dukanen / Suppliers</button>
+      <button data-tab="reqs">📝 Dukan darkhwastein <span id="reqCount" class="pill" style="display:none"></span></button>
+      <button data-tab="promo">🖼️ Promotions / Ishtihar</button>
+      <button data-tab="users">👥 Users</button>
+      <button data-tab="cfg">⚙️ Settings</button>
+    </div>
+    <div id="stats" class="grid" style="margin-bottom:14px"></div>
+    <div id="msg" class="msg"></div>
+
+    <!-- MANDI -->
+    <section id="tab-mandi">
+      <div class="card">
+        <h2 id="mandiFormTitle">Naya rate / نیا ریٹ</h2>
+        <div class="grid">
+          <div><label>Fasal / فصل</label><select id="m_crop"></select></div>
+          <div><label>Mandi ka naam / منڈی</label><input id="m_mandi" class="urdu" list="mandiList" placeholder="مثلاً: اوکاڑہ غلہ منڈی"></div>
+          <div><label>Zila / ضلع</label><select id="m_district"></select></div>
+          <div><label>Kam az kam rate (Rs)</label><input id="m_min" type="number" min="0" step="any"></div>
+          <div><label>Zyada se zyada rate (Rs) – optional</label><input id="m_max" type="number" min="0" step="any"></div>
+          <div><label>Unit / اکائی</label><select id="m_unit">
+            <option value="maund">Fi Man (40 kg) / فی من</option>
+            <option value="kg">Fi Kilo / فی کلو</option>
+            <option value="bag">Fi Bori / فی بوری</option>
+            <option value="tora">Fi Tora / فی توڑا</option>
+            <option value="crate">Fi Peti (crate) / فی پیٹی</option>
+            <option value="dozen">Fi Darjan / فی درجن</option>
+            <option value="piece">Fi Adad / فی عدد</option>
+          </select></div>
+          <div id="m_weightBox"><label>Bori/Tora/Peti ka wazan (kg) – optional</label><input id="m_weight" type="number" min="0" step="any" placeholder="e.g. 100"></div>
+          <div><label>Tareekh / تاریخ</label><input id="m_date" type="date"></div>
+          <div><label>Source / ماخذ</label><input id="m_source" list="sourceList" placeholder="e.g. Market committee, arhti"></div>
+        </div>
+        <datalist id="mandiList"></datalist><datalist id="sourceList"></datalist>
+        <div class="row">
+          <button id="m_save" class="btn">Save rate</button>
+          <button id="m_cancel" class="btn sec hide">Cancel edit</button>
+          <span class="muted">Har din naya rate alag save karein – purane rates history ke liye rehte hain.</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-top:0">
+          <h2 style="flex:1;margin:0">Saved rates</h2>
+          <button id="m_bulk" class="btn sec sm" title="Copy all rates of the latest date to today">⚡ Aakhri din ke saare rates aaj ke liye copy</button>
+          <select id="m_filter" style="width:auto"></select>
+        </div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Date</th><th>Fasal</th><th>Mandi</th><th>Zila</th><th>Rate (Rs)</th><th>Source</th><th></th></tr></thead>
+          <tbody id="m_rows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ANNOUNCEMENTS -->
+    <section id="tab-ann" class="hide">
+      <div class="card">
+        <h2>Naya elaan / نیا اعلان</h2>
+        <div class="grid">
+          <div class="full"><label>Title (Urdu) *</label><input id="a_titleUr" class="urdu"></div>
+          <div class="full"><label>Detail (Urdu)</label><textarea id="a_bodyUr" class="urdu"></textarea></div>
+          <div class="full"><label>Title (English) – optional</label><input id="a_titleEn"></div>
+          <div class="full"><label>Detail (English) – optional</label><textarea id="a_bodyEn"></textarea></div>
+        </div>
+        <div class="row"><button id="a_save" class="btn">Publish</button>
+          <span class="muted">App ke Home par sab se nayi 3 active announcements dikhti hain.</span></div>
+      </div>
+      <div class="card"><h2>Announcements</h2>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Title</th><th>Status</th><th></th></tr></thead><tbody id="a_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- GUIDES -->
+    <section id="tab-guides" class="hide">
+      <div class="card">
+        <h2 id="guideFormTitle">Nayi guide / نئی گائیڈ</h2>
+        <div class="grid">
+          <div><label>Category</label><select id="g_cat"></select></div>
+          <div><label>Fasal (optional)</label><select id="g_crop"></select></div>
+          <div><label>Source / ماخذ *</label><input id="g_source" placeholder="e.g. Punjab Agriculture Dept"></div>
+          <div><label>Verified by</label><input id="g_verified" value="Ateeq (MPhil)"></div>
+          <div class="full"><label>Title (Urdu) *</label><input id="g_titleUr" class="urdu"></div>
+          <div class="full"><label>Guide (Urdu) *</label><textarea id="g_bodyUr" class="urdu" style="min-height:220px"></textarea></div>
+          <div class="full"><label>▶️ YouTube video link (optional) – e.g. https://youtu.be/xxxx</label><input id="g_yt" placeholder="https://www.youtube.com/watch?v=..."></div>
+          <div class="full"><label>Title (English) – optional</label><input id="g_titleEn"></div>
+          <div class="full"><label>Guide (English) – optional</label><textarea id="g_bodyEn"></textarea></div>
+          <div><label><input id="g_pub" type="checkbox" checked style="width:auto"> Published (app mein dikhe)</label></div>
+        </div>
+        <div class="row"><button id="g_save" class="btn">Save guide</button>
+          <button id="g_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Guides</h2>
+        <div class="tablewrap"><table><thead><tr><th>Updated</th><th>Title</th><th>Category</th><th>Status</th><th></th></tr></thead><tbody id="g_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- INPUT PRICES -->
+    <section id="tab-inputs" class="hide">
+      <div class="card">
+        <h2 id="inputFormTitle">Naya khaad/dawai rate</h2>
+        <div class="grid">
+          <div><label>Naam * (e.g. DAP, Urea, یوریا)</label><input id="i_name"></div>
+          <div><label>Qisam</label><select id="i_cat">
+            <option value="fertilizer">Khaad / Fertilizer</option><option value="pesticide">Spray / Dawai</option>
+            <option value="seed">Beej / Seed</option><option value="fuel">Diesel / Tel</option><option value="other">Deegar</option></select></div>
+          <div><label>Qeemat (Rs) *</label><input id="i_price" type="number" min="0" step="any"></div>
+          <div><label>Unit</label><select id="i_unit">
+            <option value="bag">Fi Bori</option><option value="kg">Fi Kilo</option><option value="litre">Fi Litre</option>
+            <option value="packet">Fi Packet</option><option value="bottle">Fi Botal</option></select></div>
+          <div><label>Size (optional, e.g. 50 kg, 1 litre)</label><input id="i_size"></div>
+          <div><label>Zila (optional)</label><select id="i_district"></select></div>
+          <div><label>Tareekh</label><input id="i_date" type="date"></div>
+          <div><label>Source</label><input id="i_source" placeholder="e.g. dealer, market"></div>
+        </div>
+        <div class="row"><button id="i_save" class="btn">Save</button><button id="i_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Saved prices</h2>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Naam</th><th>Qisam</th><th>Qeemat</th><th>Zila</th><th></th></tr></thead><tbody id="i_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- SUPPLIERS -->
+    <section id="tab-shops" class="hide">
+      <div class="card">
+        <h2 id="shopFormTitle">Nayi dukan / supplier</h2>
+        <div class="grid">
+          <div><label>Naam *</label><input id="sh_name"></div>
+          <div><label>Qisam</label><select id="sh_cat">
+            <option value="seed">Beej</option><option value="fertilizer">Khaad</option><option value="pesticide">Spray / Dawai</option>
+            <option value="machinery">Machinery / Auzaar</option><option value="tractor">Tractor service</option><option value="other">Deegar</option></select></div>
+          <div><label>Zila</label><select id="sh_district"></select></div>
+          <div><label>Phone (e.g. 03001234567)</label><input id="sh_phone"></div>
+          <div><label>WhatsApp (khali = wohi phone)</label><input id="sh_wa"></div>
+          <div class="full"><label>Pata / Address</label><input id="sh_addr"></div>
+          <div class="full"><label>Note (optional)</label><input id="sh_note"></div>
+          <div><label>Latitude (optional)</label><input id="sh_lat" placeholder="30.81234"></div>
+          <div><label>Longitude (optional)</label><input id="sh_lng" placeholder="73.45678"></div>
+          <div><label><input id="sh_verified" type="checkbox" style="width:auto"> Verified (tasdeeq shuda)</label></div>
+          <div><label><input id="sh_active" type="checkbox" checked style="width:auto"> Active (app mein dikhe)</label></div>
+        </div>
+        <div class="row"><button id="sh_save" class="btn">Save</button><button id="sh_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Dukanen</h2>
+        <div class="tablewrap"><table><thead><tr><th>Naam</th><th>Qisam</th><th>Zila</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="sh_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- SHOP REQUESTS (sent from the app) -->
+    <section id="tab-reqs" class="hide">
+      <div class="card"><h2>Dukan add karwane ki darkhwastein</h2>
+        <p class="muted">App se dukandaar ye form bhejte hain. <b>Approve</b> = dukan app mein aa jayegi. <b>Reject</b> = darkhwast delete.</p>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Dukan / Maalik</th><th>Qisam</th><th>Zila / Pata</th><th>Phone</th><th>Location</th><th></th></tr></thead><tbody id="rq_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- USERS (profiles shared from the app) -->
+    <section id="tab-users" class="hide">
+      <div class="card"><h2>App users (jinhon ne profile share ki)</h2>
+        <p class="muted">Sirf wo log jo Google se login hain aur profile mein "team ko dikhayein" ON hai. Phone / WhatsApp par click kar ke rabta karein.</p>
+        <div id="u_stats" class="row" style="gap:10px;flex-wrap:wrap"></div>
+        <div class="grid" style="margin-top:12px">
+          <div><label>Talash (naam, gaon, phone)</label><input id="u_q" placeholder="e.g. Ali / 0300"></div>
+          <div><label>Qisam</label><select id="u_role"><option value="">Sab</option><option value="farmer">Kisan</option>
+            <option value="shopkeeper">Dukandaar</option><option value="both">Kisan + Dukandaar</option><option value="other">Deegar</option></select></div>
+          <div><label>Zila</label><select id="u_district"></select></div>
+          <div style="align-self:end"><button id="u_csv" class="btn sec" type="button">⬇️ Excel (CSV) download</button></div>
+        </div>
+        <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Naam</th><th>Qisam</th><th>Ilaqa</th><th>Kheti / Dukan</th><th>Rabta</th><th>Update</th></tr></thead><tbody id="u_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- APP SETTINGS (config/app) -->
+    <section id="tab-cfg" class="hide">
+      <div class="card"><h2>App settings</h2>
+        <p class="muted">Yahan badalne se app khud update ho jati hai (naya APK nahi chahiye).</p>
+        <div class="grid">
+          <div class="full"><label>▶️ Hamara YouTube channel link (More mein button aayega)</label><input id="c_yt" placeholder="https://www.youtube.com/@yourchannel"></div>
+          <div class="full"><label>🩺 Crop Doctor AI server (Cloudflare Worker address)</label><input id="c_ai" placeholder="https://kisan-dost-ai.xxxx.workers.dev"></div>
+        </div>
+        <div class="row"><button id="c_save" class="btn">Save</button> <button id="c_test" class="btn sec" type="button">AI server check karein</button></div>
+        <div id="c_msg" class="muted" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <!-- PROMOTIONS -->
+    <section id="tab-promo" class="hide">
+      <div class="card">
+        <h2 id="promoFormTitle">Nayi promotion (Home slider)</h2>
+        <p class="muted">App ke Home par sab se pehle ye slides chalti hain, "اشتہار" likha hota hai. Tasveer khud chhoti ho kar save hoti hai (free).</p>
+        <div class="grid">
+          <div class="full"><label>Heading * (e.g. Al-Madina Khaad Store – DAP sasti)</label><input id="p_title" maxlength="60"></div>
+          <div class="full"><label>Chhota text (offer, pata)</label><input id="p_body" maxlength="200"></div>
+          <div><label>Phone</label><input id="p_phone"></div>
+          <div><label>WhatsApp (khali = wohi phone)</label><input id="p_wa"></div>
+          <div><label>Shuru (date)</label><input id="p_start" type="date"></div>
+          <div><label>Khatam (date, khali = hamesha)</label><input id="p_end" type="date"></div>
+          <div><label>Tarteeb (1 = pehle)</label><input id="p_order" type="number" value="1"></div>
+          <div><label><input id="p_active" type="checkbox" checked style="width:auto"> Active (chal rahi ho)</label></div>
+          <div class="full"><label>Tasveer (wide/lambi tasveer behtar, 2:1)</label><input id="p_img" type="file" accept="image/*"></div>
+          <div class="full"><img id="p_preview" style="display:none;max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--line)">
+            <div id="p_imgInfo" class="muted"></div>
+            <button id="p_imgClear" class="btn sec sm hide" type="button">Tasveer hatayein</button></div>
+        </div>
+        <div class="row"><button id="p_save" class="btn">Save</button><button id="p_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Promotions</h2>
+        <div class="tablewrap"><table><thead><tr><th>Tasveer</th><th>Heading</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody id="p_rows"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, addDoc, setDoc, doc, deleteDoc, updateDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCoKtQ4x7fhg-lVH-RoFxM-dt84p1YebMc",
+  authDomain: "kisan-dost-f6742.firebaseapp.com",
+  projectId: "kisan-dost-f6742",
+  storageBucket: "kisan-dost-f6742.firebasestorage.app",
+  messagingSenderId: "28693630746",
+  appId: "1:28693630746:web:caeab227fa602d5838e6a3"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Same ids as the Android app.
+const CROPS = [["wheat","گندم","Wheat"],["rice","چاول (دھان)","Rice"],["maize","مکئی","Maize"],["cotton","کپاس","Cotton"],
+  ["sugarcane","گنا","Sugarcane"],["potato","آلو","Potato"],["mustard","سرسوں","Mustard"],["tomato","ٹماٹر","Tomato"],["onion","پیاز","Onion"],["other","دیگر","Other"]];
+const DISTRICTS = [["okara","اوکاڑہ","Okara"],["sahiwal","ساہیوال","Sahiwal"],["lahore","لاہور","Lahore"],["kasur","قصور","Kasur"],["faisalabad","فیصل آباد","Faisalabad"]];
+const CATS = [["cultivation","Crop cultivation / فصل کی کاشت"],["soil","Soil preparation / زمین کی تیاری"],["seed","Seed selection / بیج"],["irrigation","Irrigation / آبپاشی"],
+  ["fertilizer","Fertilizers / کھاد"],["pest","Pest management / کیڑے"],["disease","Disease prevention / بیماریاں"],["harvesting","Harvesting / کٹائی"],["storage","Storage / ذخیرہ"]];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const UNIT_NAMES = { maund: "man", kg: "kg", bag: "bori", tora: "tora", crate: "peti", dozen: "darjan", piece: "adad" };
+const isContainer = (u) => u === "bag" || u === "tora" || u === "crate";
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+const name = (list, id) => (list.find(x => x[0] === id) || [id, id, id]);
+const fill = (sel, items, blank) => { $(sel).innerHTML = (blank ? `<option value="">${blank}</option>` : "") + items.map(i => `<option value="${i[0]}">${esc(i[1])}${i[2] ? " – " + esc(i[2]) : ""}</option>`).join(""); };
+
+fill("m_crop", CROPS); fill("m_district", DISTRICTS, "—"); fill("m_filter", CROPS, "All crops");
+fill("g_cat", CATS); fill("g_crop", CROPS, "— none —");
+$("m_date").value = today();
+
+function flash(text, ok = true) {
+  const m = $("msg"); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err");
+  clearTimeout(flash.t); flash.t = setTimeout(() => m.className = "msg", 4000);
+}
+
+// ---------- auth ----------
+$("loginBtn").onclick = async () => {
+  const lm = $("loginMsg"); lm.className = "msg";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }
+  catch (e) { lm.textContent = "Login fail: email ya password ghalat hai."; lm.className = "msg err"; }
+};
+$("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = () => signOut(auth);
+onAuthStateChanged(auth, (u) => {
+  $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
+  $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
+  $("who").textContent = u ? u.email : "";
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadPromos(); loadUsers(); loadCfg(); }
+});
+
+// ---------- tabs ----------
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["mandi","ann","guides","inputs","shops","reqs","promo","users","cfg"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+});
+
+// ---------- mandi rates ----------
+let rates = [], editRate = null;
+async function loadRates() {
+  const snap = await getDocs(query(collection(db, "mandi_rates"), orderBy("date", "desc"), limit(500)));
+  rates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  $("mandiList").innerHTML = [...new Set(rates.map(r => r.mandi))].map(m => `<option value="${esc(m)}">`).join("");
+  $("sourceList").innerHTML = [...new Set(rates.map(r => r.source).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join("");
+  renderRates(); renderStats();
+}
+function renderStats() {
+  const last = rates.length ? rates[0].date : "—";
+  const lastCount = rates.filter(r => r.date === last).length;
+  $("stats").innerHTML = [
+    [rates.length, "Kul mandi rates"],
+    [last, "Aakhri tareekh (" + lastCount + " rates)"],
+    [anns.filter(a => a.active !== false).length, "Active elaan"],
+    [guides.filter(g => g.published !== false).length, "Published guides"],
+  ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+}
+function renderRates() {
+  const f = $("m_filter").value;
+  $("m_rows").innerHTML = rates.filter(r => !f || r.cropId === f).map(r => `
+    <tr><td>${esc(r.date)}</td><td>${esc(name(CROPS, r.cropId)[1])}</td><td class="urdu" style="text-align:right">${esc(r.mandi)}</td>
+    <td>${esc(name(DISTRICTS, r.districtId)[2] || "")}</td>
+    <td><b>${esc(r.minRate)}${r.maxRate ? " – " + esc(r.maxRate) : ""}</b> / ${esc(UNIT_NAMES[r.unit] || "man")}${r.weightKg ? " (" + esc(r.weightKg) + " kg)" : ""}</td><td>${esc(r.source)}</td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-copy="${r.id}" title="Same rate, today's date">Aaj ke liye copy</button>
+      <button class="btn sec sm" data-edit="${r.id}">Edit</button> <button class="btn red sm" data-del="${r.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">Abhi koi rate nahi.</td></tr>`;
+}
+$("m_filter").onchange = renderRates;
+$("m_bulk").onclick = async () => {
+  if (!rates.length) return flash("Abhi koi rate nahi.", false);
+  const last = rates[0].date, t = today();
+  if (last === t) return flash("Aaj ke rates pehle se maujood hain - unhein Edit kar lein.", false);
+  const src = rates.filter(r => r.date === last);
+  if (!confirm(`${last} ke ${src.length} rates aaj (${t}) ke liye copy karne hain?\nPhir jo rate badla ho usay Edit kar lein.`)) return;
+  try {
+    for (const r of src) {
+      const { id, ...rest } = r;
+      await addDoc(collection(db, "mandi_rates"), { ...rest, date: t, updatedAt: new Date().toISOString() });
+    }
+    flash(src.length + " rates aaj ke liye copy ho gaye ✅"); loadRates();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+function fillRate(r, asNew) {
+  $("m_crop").value = r.cropId; $("m_mandi").value = r.mandi; $("m_district").value = r.districtId || "";
+  $("m_min").value = r.minRate; $("m_max").value = r.maxRate ?? ""; $("m_unit").value = r.unit || "maund";
+  $("m_weight").value = r.weightKg ?? ""; toggleWeight();
+  $("m_date").value = asNew ? today() : r.date; $("m_source").value = r.source || "";
+  editRate = asNew ? null : r.id;
+  $("mandiFormTitle").textContent = asNew ? "Naya rate (copy) / نیا ریٹ" : "Edit rate";
+  $("m_cancel").classList.toggle("hide", asNew);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("m_rows").onclick = async (e) => {
+  const t = e.target, id = t.dataset.edit || t.dataset.del || t.dataset.copy; if (!id) return;
+  const r = rates.find(x => x.id === id);
+  if (t.dataset.edit) fillRate(r, false);
+  if (t.dataset.copy) fillRate(r, true);
+  if (t.dataset.del && confirm("Ye rate delete karna hai?")) {
+    try { await deleteDoc(doc(db, "mandi_rates", id)); flash("Rate delete ho gaya"); loadRates(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+function toggleWeight() { $("m_weightBox").style.display = isContainer($("m_unit").value) ? "" : "none"; if (!isContainer($("m_unit").value)) $("m_weight").value = ""; }
+$("m_unit").onchange = toggleWeight; toggleWeight();
+function resetRate() { editRate = null; $("m_min").value = ""; $("m_max").value = ""; $("m_date").value = today();
+  $("mandiFormTitle").textContent = "Naya rate / نیا ریٹ"; $("m_cancel").classList.add("hide"); }
+$("m_cancel").onclick = resetRate;
+$("m_save").onclick = async () => {
+  const min = parseFloat($("m_min").value), maxRaw = $("m_max").value.trim(), max = maxRaw ? parseFloat(maxRaw) : null;
+  const mandi = $("m_mandi").value.trim(), date = $("m_date").value;
+  if (!mandi || !date || !(min > 0)) return flash("Mandi, tareekh aur rate lazmi hain.", false);
+  if (max !== null && max < min) return flash("Zyada rate kam rate se chhota nahi ho sakta.", false);
+  const data = { cropId: $("m_crop").value, mandi, districtId: $("m_district").value || null, minRate: min, maxRate: max,
+    unit: $("m_unit").value, weightKg: isContainer($("m_unit").value) && parseFloat($("m_weight").value) > 0 ? parseFloat($("m_weight").value) : null,
+    date, source: $("m_source").value.trim(), updatedAt: new Date().toISOString() };
+  try {
+    if (editRate) await setDoc(doc(db, "mandi_rates", editRate), data); else await addDoc(collection(db, "mandi_rates"), data);
+    flash("Rate save ho gaya ✅"); resetRate(); loadRates();
+  } catch (err) { flash("Save nahi hua: " + err.message, false); }
+};
+
+// ---------- announcements ----------
+let anns = [];
+async function loadAnn() {
+  const snap = await getDocs(collection(db, "announcements"));
+  anns = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  $("a_rows").innerHTML = anns.map(a => `<tr><td>${esc(String(a.createdAt).slice(0,10))}</td><td class="urdu" style="text-align:right">${esc(a.titleUr)}</td>
+    <td><span class="pill ${a.active === false ? "off" : ""}">${a.active === false ? "Hidden" : "Active"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-toggle="${a.id}">${a.active === false ? "Show" : "Hide"}</button>
+    <button class="btn red sm" data-del="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Abhi koi elaan nahi.</td></tr>`;
+  renderStats();
+}
+$("a_save").onclick = async () => {
+  const titleUr = $("a_titleUr").value.trim(); if (!titleUr) return flash("Urdu title lazmi hai.", false);
+  try {
+    await addDoc(collection(db, "announcements"), { titleUr, bodyUr: $("a_bodyUr").value.trim(), titleEn: $("a_titleEn").value.trim(),
+      bodyEn: $("a_bodyEn").value.trim(), active: true, createdAt: new Date().toISOString() });
+    ["a_titleUr","a_bodyUr","a_titleEn","a_bodyEn"].forEach(i => $(i).value = "");
+    flash("Elaan publish ho gaya ✅"); loadAnn();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+$("a_rows").onclick = async (e) => {
+  const t = e.target;
+  try {
+    if (t.dataset.toggle) { const a = anns.find(x => x.id === t.dataset.toggle); await updateDoc(doc(db, "announcements", a.id), { active: a.active === false }); loadAnn(); }
+    if (t.dataset.del && confirm("Delete?")) { await deleteDoc(doc(db, "announcements", t.dataset.del)); loadAnn(); }
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+
+// ---------- guides ----------
+let guides = [], editGuide = null;
+async function loadGuides() {
+  const snap = await getDocs(collection(db, "guides"));
+  guides = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+  $("g_rows").innerHTML = guides.map(g => `<tr><td>${esc(g.updated)}</td><td class="urdu" style="text-align:right">${esc(g.titleUr)}</td>
+    <td>${esc(name(CATS, g.category)[1])}</td><td><span class="pill ${g.published === false ? "off" : ""}">${g.published === false ? "Draft" : "Published"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${g.id}">Edit</button> <button class="btn red sm" data-del="${g.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">Abhi koi guide nahi.</td></tr>`;
+  renderStats();
+}
+function resetGuide() { editGuide = null; ["g_titleUr","g_bodyUr","g_titleEn","g_bodyEn","g_yt"].forEach(i => $(i).value = "");
+  $("g_pub").checked = true; $("guideFormTitle").textContent = "Nayi guide / نئی گائیڈ"; $("g_cancel").classList.add("hide"); }
+$("g_cancel").onclick = resetGuide;
+$("g_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const g = guides.find(x => x.id === t.dataset.edit); editGuide = g.id;
+    $("g_cat").value = g.category; $("g_crop").value = g.cropId || ""; $("g_source").value = g.source || ""; $("g_verified").value = g.verifiedBy || "";
+    $("g_titleUr").value = g.titleUr || ""; $("g_bodyUr").value = g.bodyUr || ""; $("g_titleEn").value = g.titleEn || ""; $("g_bodyEn").value = g.bodyEn || ""; $("g_yt").value = g.youtube || "";
+    $("g_pub").checked = g.published !== false; $("guideFormTitle").textContent = "Edit guide"; $("g_cancel").classList.remove("hide");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Ye guide delete karni hai?")) {
+    try { await deleteDoc(doc(db, "guides", t.dataset.del)); flash("Guide delete ho gayi"); loadGuides(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+$("g_save").onclick = async () => {
+  const titleUr = $("g_titleUr").value.trim(), bodyUr = $("g_bodyUr").value.trim(), source = $("g_source").value.trim();
+  if (!titleUr || !bodyUr || !source) return flash("Urdu title, Urdu guide aur source lazmi hain.", false);
+  const yt = $("g_yt").value.trim();
+  if (yt && !/youtu(\.be|be\.com)\//.test(yt)) return flash("YouTube ka sahi link daalein (youtube.com ya youtu.be).", false);
+  const id = editGuide || ("g" + Date.now());
+  const data = { id, youtube: yt, category: $("g_cat").value, cropId: $("g_crop").value || null, titleUr, bodyUr,
+    titleEn: $("g_titleEn").value.trim(), bodyEn: $("g_bodyEn").value.trim(), source,
+    verifiedBy: $("g_verified").value.trim(), updated: today(), published: $("g_pub").checked };
+  try { await setDoc(doc(db, "guides", id), data); flash("Guide save ho gayi ✅"); resetGuide(); loadGuides(); }
+  catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+
+// ---------- input prices ----------
+fill("i_district", DISTRICTS, "— sab zilay —"); fill("sh_district", DISTRICTS, "—");
+$("i_date").value = today();
+let inputs = [], editInput = null;
+const INPUT_CATS = { fertilizer: "Khaad", pesticide: "Dawai", seed: "Beej", fuel: "Diesel/Tel", other: "Deegar" };
+async function loadInputs() {
+  const snap = await getDocs(query(collection(db, "input_prices"), orderBy("date", "desc"), limit(500)));
+  inputs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  $("i_rows").innerHTML = inputs.map(p => `<tr><td>${esc(p.date)}</td><td>${esc(p.name)}</td><td>${esc(INPUT_CATS[p.category] || p.category)}</td>
+    <td><b>${esc(p.price)}</b> / ${esc(p.unit)}${p.packSize ? " (" + esc(p.packSize) + ")" : ""}</td><td>${esc(name(DISTRICTS, p.districtId)[2] || "Sab")}</td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${p.id}">Edit</button> <button class="btn red sm" data-del="${p.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">Abhi koi rate nahi.</td></tr>`;
+}
+function resetInput() { editInput = null; $("i_price").value = ""; $("i_date").value = today();
+  $("inputFormTitle").textContent = "Naya khaad/dawai rate"; $("i_cancel").classList.add("hide"); }
+$("i_cancel").onclick = resetInput;
+$("i_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const p = inputs.find(x => x.id === t.dataset.edit); editInput = p.id;
+    $("i_name").value = p.name; $("i_cat").value = p.category; $("i_price").value = p.price; $("i_unit").value = p.unit || "bag";
+    $("i_size").value = p.packSize || ""; $("i_district").value = p.districtId || ""; $("i_date").value = p.date; $("i_source").value = p.source || "";
+    $("inputFormTitle").textContent = "Edit rate"; $("i_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "input_prices", t.dataset.del)); loadInputs(); } catch (err) { flash("Error: " + err.message, false); } }
+};
+$("i_save").onclick = async () => {
+  const nm = $("i_name").value.trim(), price = parseFloat($("i_price").value), date = $("i_date").value;
+  if (!nm || !(price > 0) || !date) return flash("Naam, qeemat aur tareekh lazmi hain.", false);
+  const data = { name: nm, category: $("i_cat").value, price, unit: $("i_unit").value, packSize: $("i_size").value.trim(),
+    districtId: $("i_district").value || null, date, source: $("i_source").value.trim(), updatedAt: new Date().toISOString() };
+  try {
+    if (editInput) await setDoc(doc(db, "input_prices", editInput), data); else await addDoc(collection(db, "input_prices"), data);
+    flash("Rate save ho gaya ✅"); resetInput(); loadInputs();
+  } catch (err) { flash("Save nahi hua: " + err.message, false); }
+};
+
+// ---------- suppliers ----------
+let shops = [], editShop = null;
+const SHOP_CATS = { seed: "Beej", fertilizer: "Khaad", pesticide: "Dawai", machinery: "Machinery", tractor: "Tractor", other: "Deegar" };
+async function loadShops() {
+  const snap = await getDocs(collection(db, "suppliers"));
+  shops = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  $("sh_rows").innerHTML = shops.map(x => `<tr><td>${esc(x.name)}${x.verified ? " ✔️" : ""}</td><td>${esc(SHOP_CATS[x.category] || x.category)}</td>
+    <td>${esc(name(DISTRICTS, x.districtId)[2] || "")}</td><td>${esc(x.phone)}</td>
+    <td><span class="pill ${x.active === false ? "off" : ""}">${x.active === false ? "Hidden" : "Active"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">Abhi koi dukan nahi.</td></tr>`;
+}
+function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr","sh_note","sh_lat","sh_lng"].forEach(i => $(i).value = "");
+  $("sh_verified").checked = false; $("sh_active").checked = true; $("shopFormTitle").textContent = "Nayi dukan / supplier"; $("sh_cancel").classList.add("hide"); }
+$("sh_cancel").onclick = resetShop;
+$("sh_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const x = shops.find(y => y.id === t.dataset.edit); editShop = x.id;
+    $("sh_name").value = x.name || ""; $("sh_cat").value = x.category || "other"; $("sh_district").value = x.districtId || "";
+    $("sh_phone").value = x.phone || ""; $("sh_wa").value = x.whatsapp || ""; $("sh_addr").value = x.address || ""; $("sh_note").value = x.note || "";
+    $("sh_lat").value = x.lat ?? ""; $("sh_lng").value = x.lng ?? "";
+    $("sh_verified").checked = !!x.verified; $("sh_active").checked = x.active !== false;
+    $("shopFormTitle").textContent = "Edit dukan"; $("sh_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "suppliers", t.dataset.del)); loadShops(); } catch (err) { flash("Error: " + err.message, false); } }
+};
+$("sh_save").onclick = async () => {
+  const nm = $("sh_name").value.trim();
+  if (!nm) return flash("Naam lazmi hai.", false);
+  const data = { name: nm, category: $("sh_cat").value, districtId: $("sh_district").value || null, phone: $("sh_phone").value.trim(),
+    whatsapp: $("sh_wa").value.trim(), address: $("sh_addr").value.trim(), note: $("sh_note").value.trim(),
+    verified: $("sh_verified").checked, active: $("sh_active").checked, updatedAt: new Date().toISOString() };
+  const la = parseFloat($("sh_lat").value), lo = parseFloat($("sh_lng").value);
+  if (!isNaN(la) && !isNaN(lo)) { data.lat = la; data.lng = lo; }
+  try {
+    if (editShop) await setDoc(doc(db, "suppliers", editShop), data); else await addDoc(collection(db, "suppliers"), data);
+    flash("Dukan save ho gayi ✅"); resetShop(); loadShops();
+  } catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+
+// ---------- shop requests ----------
+let reqs = [];
+const mapLink = (la, lo) => `https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
+async function loadReqs() {
+  const snap = await getDocs(collection(db, "shop_requests"));
+  reqs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const c = $("reqCount"); c.textContent = reqs.length; c.style.display = reqs.length ? "" : "none";
+  $("rq_rows").innerHTML = reqs.map(r => `<tr>
+    <td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
+    <td><b>${esc(r.shopName)}</b><br><span class="muted">${esc(r.ownerName)}</span>${r.items ? `<br><span class="muted">${esc(r.items)}</span>` : ""}</td>
+    <td>${esc(SHOP_CATS[r.category] || r.category)}</td>
+    <td>${esc(name(DISTRICTS, r.districtId)[2] || "")}<br><span class="muted">${esc(r.address)}</span></td>
+    <td>${esc(r.phone)}${r.whatsapp ? `<br><span class="muted">WA: ${esc(r.whatsapp)}</span>` : ""}</td>
+    <td>${typeof r.lat === "number" && typeof r.lng === "number" ? `<a href="${mapLink(r.lat, r.lng)}" target="_blank" rel="noopener">🗺️ Map par dekhein</a>` : `<span class="muted">nahi di</span>`}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-ok="${r.id}">✅ Approve</button> <button class="btn red sm" data-no="${r.id}">Reject</button></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
+}
+$("rq_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.ok) {
+    const r = reqs.find(x => x.id === t.dataset.ok); if (!r) return;
+    const data = { name: r.shopName, category: r.category || "other", districtId: r.districtId || null, phone: r.phone || "",
+      whatsapp: r.whatsapp || "", address: r.address || "", note: [r.ownerName, r.items].filter(Boolean).join(" • "),
+      verified: false, active: true, updatedAt: new Date().toISOString() };
+    if (typeof r.lat === "number" && typeof r.lng === "number") { data.lat = r.lat; data.lng = r.lng; }
+    try {
+      await addDoc(collection(db, "suppliers"), data);
+      await deleteDoc(doc(db, "shop_requests", r.id));
+      flash("Dukan approve ho gayi ✅ (Dukanen tab mein edit kar sakte hain)"); loadReqs(); loadShops();
+    } catch (err) { flash("Error: " + err.message, false); }
+  }
+  if (t.dataset.no && confirm("Ye darkhwast reject (delete) karein?")) {
+    try { await deleteDoc(doc(db, "shop_requests", t.dataset.no)); flash("Reject ho gayi."); loadReqs(); }
+    catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+
+// ---------- app settings ----------
+async function loadCfg() {
+  const snap = await getDocs(collection(db, "config"));
+  const c = (snap.docs.find(d => d.id === "app") || { data: () => ({}) }).data();
+  $("c_yt").value = c.youtubeChannel || ""; $("c_ai").value = c.aiUrl || "";
+}
+$("c_save").onclick = async () => {
+  const yt = $("c_yt").value.trim(), ai = $("c_ai").value.trim().replace(/\/+$/, "");
+  if (yt && !/^https:\/\/(www\.|m\.)?youtube\.com\/|^https:\/\/youtu\.be\//.test(yt)) return flash("YouTube link https://www.youtube.com/... se shuru ho.", false);
+  if (ai && !/^https:\/\//.test(ai)) return flash("AI server address https:// se shuru ho.", false);
+  try { await setDoc(doc(db, "config", "app"), { youtubeChannel: yt, aiUrl: ai, updatedAt: new Date().toISOString() }); flash("Settings save ho gayi ✅"); }
+  catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+$("c_test").onclick = async () => {
+  const ai = $("c_ai").value.trim().replace(/\/+$/, "");
+  if (!ai) return $("c_msg").textContent = "Pehle address likhein.";
+  $("c_msg").textContent = "Check ho raha hai...";
+  try {
+    let ok = false;
+    try { const r = await fetch(ai); const j = await r.json(); ok = !!j.ok; }
+    catch { await fetch(ai, { mode: "no-cors" }); ok = true; } // reachable (browser hides the reply)
+    $("c_msg").textContent = ok ? "✅ AI server chal raha hai." : "❌ Jawab ajeeb hai.";
+  } catch { $("c_msg").textContent = "❌ Server tak nahi pahunch saka. Address check karein."; }
+};
+
+// ---------- users ----------
+let users = [];
+const ROLES = { farmer: "🌾 Kisan", shopkeeper: "🏪 Dukandaar", both: "🌾🏪 Dono", other: "👤 Deegar" };
+const LAND = { own: "apni", lease: "theka", both: "apni+theka" };
+const WATER = { tubewell: "tubewell", canal: "nehar", both: "tubewell+nehar", rain: "barani" };
+const cropNames = (ids) => String(ids || "").split(",").filter(Boolean).map(id => name(CROPS, id)[2]).join(", ");
+const digits = (p) => String(p || "").replace(/[^0-9]/g, "");
+const waNum = (p) => { const d = digits(p); return d.startsWith("0") ? "92" + d.slice(1) : d; };
+fill("u_district", DISTRICTS, "Sab zilay");
+async function loadUsers() {
+  const snap = await getDocs(collection(db, "profiles"));
+  users = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  const count = (f) => users.filter(f).length;
+  const chip = (t, n) => `<span class="pill" style="font-size:14px;padding:6px 12px">${t}: <b>${n}</b></span>`;
+  $("u_stats").innerHTML = chip("Kul", users.length) +
+    Object.entries(ROLES).map(([k, v]) => chip(v, count(u => u.role === k))).join("") +
+    DISTRICTS.map(d => chip(d[2], count(u => u.district === d[0]))).join("");
+  renderUsers();
+}
+function filteredUsers() {
+  const q = $("u_q").value.trim().toLowerCase(), r = $("u_role").value, d = $("u_district").value;
+  return users.filter(u => (!r || u.role === r) && (!d || u.district === d) &&
+    (!q || [u.name, u.village, u.tehsil, u.phone, u.email, u.shopName].join(" ").toLowerCase().includes(q)));
+}
+function renderUsers() {
+  $("u_rows").innerHTML = filteredUsers().map(u => {
+    const farm = [u.acres ? `${esc(u.acres)} acre` : "", LAND[u.landType] || "", WATER[u.water] || "", cropNames(u.crops)].filter(Boolean).join(" • ");
+    const shop = [u.shopName, u.shopItems].filter(Boolean).map(esc).join(" • ");
+    const ph = digits(u.phone);
+    return `<tr><td><b>${esc(u.name || "—")}</b><br><span class="muted">${esc(u.email || "")}</span>${u.about ? `<br><span class="muted">${esc(u.about)}</span>` : ""}</td>
+      <td>${esc(ROLES[u.role] || "—")}${u.experience ? `<br><span class="muted">${esc(u.experience)} saal</span>` : ""}</td>
+      <td>${esc(name(DISTRICTS, u.district)[2] || "")}${u.tehsil ? `, ${esc(u.tehsil)}` : ""}${u.village ? `<br><span class="muted">${esc(u.village)}</span>` : ""}</td>
+      <td>${farm ? esc(farm) : ""}${farm && shop ? "<br>" : ""}${shop}</td>
+      <td style="white-space:nowrap">${ph ? `<a href="tel:${ph}">📞 ${esc(u.phone)}</a><br><a href="https://wa.me/${waNum(u.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+        ${u.email ? `<br><a href="mailto:${esc(u.email)}">✉️ Email</a>` : ""}</td>
+      <td>${esc(String(u.updatedAt || "").slice(0, 10))}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">Abhi koi user nahi.</td></tr>`;
+}
+["u_q", "u_role", "u_district"].forEach(id => $(id).addEventListener("input", renderUsers));
+$("u_csv").onclick = () => {
+  const cols = ["name","email","phone","role","district","tehsil","village","acres","landType","water","crops","experience","shopName","shopItems","about","updatedAt"];
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = "\uFEFF" + [cols.join(","), ...filteredUsers().map(u => cols.map(c => q(c === "crops" ? cropNames(u.crops) : u[c])).join(","))].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `kisan-dost-users-${today()}.csv`; a.click();
+};
+
+// ---------- promotions ----------
+let promos = [], editPromo = null, promoImg = "";
+// Shrinks a picture to a small JPEG data URL (Firestore doc limit is 1 MB).
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height, maxW = 1000;
+      let q = 0.78, out = "";
+      for (let i = 0; i < 8; i++) {
+        const sc = Math.min(1, maxW / w);
+        const c = document.createElement("canvas"); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL("image/jpeg", q);
+        if (out.length <= 180000) break;
+        if (q > 0.5) q -= 0.1; else maxW = Math.round(maxW * 0.8);
+      }
+      URL.revokeObjectURL(img.src);
+      out.length <= 400000 ? resolve(out) : reject(new Error("Tasveer bohat bari hai"));
+    };
+    img.onerror = () => reject(new Error("Tasveer khul nahi saki"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function showPromoImg() {
+  const p = $("p_preview");
+  p.style.display = promoImg ? "" : "none"; if (promoImg) p.src = promoImg;
+  $("p_imgInfo").textContent = promoImg ? `Size: ${Math.round(promoImg.length * 0.75 / 1024)} KB` : "";
+  $("p_imgClear").classList.toggle("hide", !promoImg);
+}
+$("p_img").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { promoImg = await shrinkImage(f); showPromoImg(); } catch (err) { flash(err.message, false); }
+};
+$("p_imgClear").onclick = () => { promoImg = ""; $("p_img").value = ""; showPromoImg(); };
+async function loadPromos() {
+  const snap = await getDocs(collection(db, "promotions"));
+  promos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const t = today();
+  $("p_rows").innerHTML = promos.map(x => {
+    const live = x.active !== false && (!x.startDate || x.startDate <= t) && (!x.endDate || x.endDate >= t);
+    return `<tr><td>${x.image ? `<img src="${esc(x.image)}" style="height:44px;border-radius:6px">` : "—"}</td>
+    <td><b>${esc(x.title)}</b><br><span class="muted">${esc(x.body || "")}</span></td>
+    <td>${esc(x.startDate || "…")} → ${esc(x.endDate || "…")}</td>
+    <td><span class="pill ${live ? "" : "off"}">${live ? "Chal rahi" : "Band"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">Abhi koi promotion nahi.</td></tr>`;
+}
+function resetPromo() { editPromo = null; promoImg = ""; ["p_title","p_body","p_phone","p_wa","p_end","p_img"].forEach(i => $(i).value = "");
+  $("p_start").value = today(); $("p_order").value = 1; $("p_active").checked = true; showPromoImg();
+  $("promoFormTitle").textContent = "Nayi promotion (Home slider)"; $("p_cancel").classList.add("hide"); }
+resetPromo();
+$("p_cancel").onclick = resetPromo;
+$("p_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const x = promos.find(y => y.id === t.dataset.edit); editPromo = x.id;
+    $("p_title").value = x.title || ""; $("p_body").value = x.body || ""; $("p_phone").value = x.phone || ""; $("p_wa").value = x.whatsapp || "";
+    $("p_start").value = x.startDate || ""; $("p_end").value = x.endDate || ""; $("p_order").value = x.order ?? 1;
+    $("p_active").checked = x.active !== false; promoImg = x.image || ""; $("p_img").value = ""; showPromoImg();
+    $("promoFormTitle").textContent = "Edit promotion"; $("p_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "promotions", t.dataset.del)); loadPromos(); } catch (err) { flash("Error: " + err.message, false); } }
+};
+$("p_save").onclick = async () => {
+  const title = $("p_title").value.trim();
+  if (!title) return flash("Heading lazmi hai.", false);
+  const st = $("p_start").value, en = $("p_end").value;
+  if (st && en && en < st) return flash("Khatam ki date shuru se pehle nahi ho sakti.", false);
+  const data = { title, body: $("p_body").value.trim(), phone: $("p_phone").value.trim(), whatsapp: $("p_wa").value.trim(),
+    startDate: st, endDate: en, order: parseInt($("p_order").value, 10) || 0, active: $("p_active").checked,
+    image: promoImg, updatedAt: new Date().toISOString() };
+  try {
+    if (editPromo) await setDoc(doc(db, "promotions", editPromo), data); else await addDoc(collection(db, "promotions"), data);
+    flash("Promotion save ho gayi ✅"); resetPromo(); loadPromos();
+  } catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+</script>
+</body>
+</html>
