@@ -74,6 +74,8 @@
       <button data-tab="guides">📘 Guides / گائیڈز</button>
       <button data-tab="inputs">🧪 Khaad/Dawai Rates</button>
       <button data-tab="shops">🏪 Dukanen / Suppliers</button>
+      <button data-tab="reqs">📝 Dukan darkhwastein <span id="reqCount" class="pill" style="display:none"></span></button>
+      <button data-tab="promo">🖼️ Promotions / Ishtihar</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
     <div id="msg" class="msg"></div>
@@ -201,6 +203,8 @@
           <div><label>WhatsApp (khali = wohi phone)</label><input id="sh_wa"></div>
           <div class="full"><label>Pata / Address</label><input id="sh_addr"></div>
           <div class="full"><label>Note (optional)</label><input id="sh_note"></div>
+          <div><label>Latitude (optional)</label><input id="sh_lat" placeholder="30.81234"></div>
+          <div><label>Longitude (optional)</label><input id="sh_lng" placeholder="73.45678"></div>
           <div><label><input id="sh_verified" type="checkbox" style="width:auto"> Verified (tasdeeq shuda)</label></div>
           <div><label><input id="sh_active" type="checkbox" checked style="width:auto"> Active (app mein dikhe)</label></div>
         </div>
@@ -208,6 +212,40 @@
       </div>
       <div class="card"><h2>Dukanen</h2>
         <div class="tablewrap"><table><thead><tr><th>Naam</th><th>Qisam</th><th>Zila</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="sh_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- SHOP REQUESTS (sent from the app) -->
+    <section id="tab-reqs" class="hide">
+      <div class="card"><h2>Dukan add karwane ki darkhwastein</h2>
+        <p class="muted">App se dukandaar ye form bhejte hain. <b>Approve</b> = dukan app mein aa jayegi. <b>Reject</b> = darkhwast delete.</p>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Dukan / Maalik</th><th>Qisam</th><th>Zila / Pata</th><th>Phone</th><th>Location</th><th></th></tr></thead><tbody id="rq_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- PROMOTIONS -->
+    <section id="tab-promo" class="hide">
+      <div class="card">
+        <h2 id="promoFormTitle">Nayi promotion (Home slider)</h2>
+        <p class="muted">App ke Home par sab se pehle ye slides chalti hain, "اشتہار" likha hota hai. Tasveer khud chhoti ho kar save hoti hai (free).</p>
+        <div class="grid">
+          <div class="full"><label>Heading * (e.g. Al-Madina Khaad Store – DAP sasti)</label><input id="p_title" maxlength="60"></div>
+          <div class="full"><label>Chhota text (offer, pata)</label><input id="p_body" maxlength="200"></div>
+          <div><label>Phone</label><input id="p_phone"></div>
+          <div><label>WhatsApp (khali = wohi phone)</label><input id="p_wa"></div>
+          <div><label>Shuru (date)</label><input id="p_start" type="date"></div>
+          <div><label>Khatam (date, khali = hamesha)</label><input id="p_end" type="date"></div>
+          <div><label>Tarteeb (1 = pehle)</label><input id="p_order" type="number" value="1"></div>
+          <div><label><input id="p_active" type="checkbox" checked style="width:auto"> Active (chal rahi ho)</label></div>
+          <div class="full"><label>Tasveer (wide/lambi tasveer behtar, 2:1)</label><input id="p_img" type="file" accept="image/*"></div>
+          <div class="full"><img id="p_preview" style="display:none;max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--line)">
+            <div id="p_imgInfo" class="muted"></div>
+            <button id="p_imgClear" class="btn sec sm hide" type="button">Tasveer hatayein</button></div>
+        </div>
+        <div class="row"><button id="p_save" class="btn">Save</button><button id="p_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Promotions</h2>
+        <div class="tablewrap"><table><thead><tr><th>Tasveer</th><th>Heading</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody id="p_rows"></tbody></table></div>
       </div>
     </section>
   </div>
@@ -266,13 +304,13 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadPromos(); }
 });
 
 // ---------- tabs ----------
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["mandi","ann","guides","inputs","shops"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+  ["mandi","ann","guides","inputs","shops","reqs","promo"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
 });
 
 // ---------- mandi rates ----------
@@ -472,7 +510,7 @@ async function loadShops() {
     <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`).join("")
     || `<tr><td colspan="6" class="muted">Abhi koi dukan nahi.</td></tr>`;
 }
-function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr","sh_note"].forEach(i => $(i).value = "");
+function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr","sh_note","sh_lat","sh_lng"].forEach(i => $(i).value = "");
   $("sh_verified").checked = false; $("sh_active").checked = true; $("shopFormTitle").textContent = "Nayi dukan / supplier"; $("sh_cancel").classList.add("hide"); }
 $("sh_cancel").onclick = resetShop;
 $("sh_rows").onclick = async (e) => {
@@ -481,6 +519,7 @@ $("sh_rows").onclick = async (e) => {
     const x = shops.find(y => y.id === t.dataset.edit); editShop = x.id;
     $("sh_name").value = x.name || ""; $("sh_cat").value = x.category || "other"; $("sh_district").value = x.districtId || "";
     $("sh_phone").value = x.phone || ""; $("sh_wa").value = x.whatsapp || ""; $("sh_addr").value = x.address || ""; $("sh_note").value = x.note || "";
+    $("sh_lat").value = x.lat ?? ""; $("sh_lng").value = x.lng ?? "";
     $("sh_verified").checked = !!x.verified; $("sh_active").checked = x.active !== false;
     $("shopFormTitle").textContent = "Edit dukan"; $("sh_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -492,9 +531,127 @@ $("sh_save").onclick = async () => {
   const data = { name: nm, category: $("sh_cat").value, districtId: $("sh_district").value || null, phone: $("sh_phone").value.trim(),
     whatsapp: $("sh_wa").value.trim(), address: $("sh_addr").value.trim(), note: $("sh_note").value.trim(),
     verified: $("sh_verified").checked, active: $("sh_active").checked, updatedAt: new Date().toISOString() };
+  const la = parseFloat($("sh_lat").value), lo = parseFloat($("sh_lng").value);
+  if (!isNaN(la) && !isNaN(lo)) { data.lat = la; data.lng = lo; }
   try {
     if (editShop) await setDoc(doc(db, "suppliers", editShop), data); else await addDoc(collection(db, "suppliers"), data);
     flash("Dukan save ho gayi ✅"); resetShop(); loadShops();
+  } catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+
+// ---------- shop requests ----------
+let reqs = [];
+const mapLink = (la, lo) => `https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
+async function loadReqs() {
+  const snap = await getDocs(collection(db, "shop_requests"));
+  reqs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const c = $("reqCount"); c.textContent = reqs.length; c.style.display = reqs.length ? "" : "none";
+  $("rq_rows").innerHTML = reqs.map(r => `<tr>
+    <td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
+    <td><b>${esc(r.shopName)}</b><br><span class="muted">${esc(r.ownerName)}</span>${r.items ? `<br><span class="muted">${esc(r.items)}</span>` : ""}</td>
+    <td>${esc(SHOP_CATS[r.category] || r.category)}</td>
+    <td>${esc(name(DISTRICTS, r.districtId)[2] || "")}<br><span class="muted">${esc(r.address)}</span></td>
+    <td>${esc(r.phone)}${r.whatsapp ? `<br><span class="muted">WA: ${esc(r.whatsapp)}</span>` : ""}</td>
+    <td>${typeof r.lat === "number" && typeof r.lng === "number" ? `<a href="${mapLink(r.lat, r.lng)}" target="_blank" rel="noopener">🗺️ Map par dekhein</a>` : `<span class="muted">nahi di</span>`}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-ok="${r.id}">✅ Approve</button> <button class="btn red sm" data-no="${r.id}">Reject</button></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
+}
+$("rq_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.ok) {
+    const r = reqs.find(x => x.id === t.dataset.ok); if (!r) return;
+    const data = { name: r.shopName, category: r.category || "other", districtId: r.districtId || null, phone: r.phone || "",
+      whatsapp: r.whatsapp || "", address: r.address || "", note: [r.ownerName, r.items].filter(Boolean).join(" • "),
+      verified: false, active: true, updatedAt: new Date().toISOString() };
+    if (typeof r.lat === "number" && typeof r.lng === "number") { data.lat = r.lat; data.lng = r.lng; }
+    try {
+      await addDoc(collection(db, "suppliers"), data);
+      await deleteDoc(doc(db, "shop_requests", r.id));
+      flash("Dukan approve ho gayi ✅ (Dukanen tab mein edit kar sakte hain)"); loadReqs(); loadShops();
+    } catch (err) { flash("Error: " + err.message, false); }
+  }
+  if (t.dataset.no && confirm("Ye darkhwast reject (delete) karein?")) {
+    try { await deleteDoc(doc(db, "shop_requests", t.dataset.no)); flash("Reject ho gayi."); loadReqs(); }
+    catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+
+// ---------- promotions ----------
+let promos = [], editPromo = null, promoImg = "";
+// Shrinks a picture to a small JPEG data URL (Firestore doc limit is 1 MB).
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height, maxW = 1000;
+      let q = 0.78, out = "";
+      for (let i = 0; i < 8; i++) {
+        const sc = Math.min(1, maxW / w);
+        const c = document.createElement("canvas"); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL("image/jpeg", q);
+        if (out.length <= 180000) break;
+        if (q > 0.5) q -= 0.1; else maxW = Math.round(maxW * 0.8);
+      }
+      URL.revokeObjectURL(img.src);
+      out.length <= 400000 ? resolve(out) : reject(new Error("Tasveer bohat bari hai"));
+    };
+    img.onerror = () => reject(new Error("Tasveer khul nahi saki"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function showPromoImg() {
+  const p = $("p_preview");
+  p.style.display = promoImg ? "" : "none"; if (promoImg) p.src = promoImg;
+  $("p_imgInfo").textContent = promoImg ? `Size: ${Math.round(promoImg.length * 0.75 / 1024)} KB` : "";
+  $("p_imgClear").classList.toggle("hide", !promoImg);
+}
+$("p_img").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { promoImg = await shrinkImage(f); showPromoImg(); } catch (err) { flash(err.message, false); }
+};
+$("p_imgClear").onclick = () => { promoImg = ""; $("p_img").value = ""; showPromoImg(); };
+async function loadPromos() {
+  const snap = await getDocs(collection(db, "promotions"));
+  promos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const t = today();
+  $("p_rows").innerHTML = promos.map(x => {
+    const live = x.active !== false && (!x.startDate || x.startDate <= t) && (!x.endDate || x.endDate >= t);
+    return `<tr><td>${x.image ? `<img src="${esc(x.image)}" style="height:44px;border-radius:6px">` : "—"}</td>
+    <td><b>${esc(x.title)}</b><br><span class="muted">${esc(x.body || "")}</span></td>
+    <td>${esc(x.startDate || "…")} → ${esc(x.endDate || "…")}</td>
+    <td><span class="pill ${live ? "" : "off"}">${live ? "Chal rahi" : "Band"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">Abhi koi promotion nahi.</td></tr>`;
+}
+function resetPromo() { editPromo = null; promoImg = ""; ["p_title","p_body","p_phone","p_wa","p_end","p_img"].forEach(i => $(i).value = "");
+  $("p_start").value = today(); $("p_order").value = 1; $("p_active").checked = true; showPromoImg();
+  $("promoFormTitle").textContent = "Nayi promotion (Home slider)"; $("p_cancel").classList.add("hide"); }
+resetPromo();
+$("p_cancel").onclick = resetPromo;
+$("p_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.edit) {
+    const x = promos.find(y => y.id === t.dataset.edit); editPromo = x.id;
+    $("p_title").value = x.title || ""; $("p_body").value = x.body || ""; $("p_phone").value = x.phone || ""; $("p_wa").value = x.whatsapp || "";
+    $("p_start").value = x.startDate || ""; $("p_end").value = x.endDate || ""; $("p_order").value = x.order ?? 1;
+    $("p_active").checked = x.active !== false; promoImg = x.image || ""; $("p_img").value = ""; showPromoImg();
+    $("promoFormTitle").textContent = "Edit promotion"; $("p_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "promotions", t.dataset.del)); loadPromos(); } catch (err) { flash("Error: " + err.message, false); } }
+};
+$("p_save").onclick = async () => {
+  const title = $("p_title").value.trim();
+  if (!title) return flash("Heading lazmi hai.", false);
+  const st = $("p_start").value, en = $("p_end").value;
+  if (st && en && en < st) return flash("Khatam ki date shuru se pehle nahi ho sakti.", false);
+  const data = { title, body: $("p_body").value.trim(), phone: $("p_phone").value.trim(), whatsapp: $("p_wa").value.trim(),
+    startDate: st, endDate: en, order: parseInt($("p_order").value, 10) || 0, active: $("p_active").checked,
+    image: promoImg, updatedAt: new Date().toISOString() };
+  try {
+    if (editPromo) await setDoc(doc(db, "promotions", editPromo), data); else await addDoc(collection(db, "promotions"), data);
+    flash("Promotion save ho gayi ✅"); resetPromo(); loadPromos();
   } catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
 </script>
