@@ -112,6 +112,10 @@
           <span class="muted">Har din naya rate alag save karein – purane rates history ke liye rehte hain.</span>
         </div>
       </div>
+      <div class="card" id="amisCard">
+        <h2 style="margin:0 0 6px">🤖 AMIS auto rates (Punjab govt)</h2>
+        <div id="amisStatus" class="muted">Loading…</div>
+      </div>
       <div class="card">
         <div class="row" style="margin-top:0">
           <h2 style="flex:1;margin:0">Saved rates</h2>
@@ -287,7 +291,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, addDoc, setDoc, doc, deleteDoc, updateDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, doc, deleteDoc, updateDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCoKtQ4x7fhg-lVH-RoFxM-dt84p1YebMc",
@@ -354,7 +358,21 @@ async function loadRates() {
   rates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   $("mandiList").innerHTML = [...new Set(rates.map(r => r.mandi))].map(m => `<option value="${esc(m)}">`).join("");
   $("sourceList").innerHTML = [...new Set(rates.map(r => r.source).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join("");
-  renderRates(); renderStats();
+  renderRates(); renderStats(); loadAmis();
+}
+async function loadAmis() {
+  try {
+    const d = await getDoc(doc(db, "amis", "latest"));
+    if (!d.exists()) { $("amisStatus").textContent = "Abhi koi AMIS rate nahi aaya (server setup / cron check karein)."; return; }
+    const data = d.data(); let list = [];
+    try { list = JSON.parse(data.json).rates || []; } catch (e) {}
+    const newest = list.reduce((a, r) => r.dt > a ? r.dt : a, "");
+    const todayList = list.filter(r => r.dt === newest);
+    const mandis = new Set(todayList.map(r => r.e)).size;
+    const when = data.updatedAt ? new Date(data.updatedAt).toLocaleString("en-PK", { timeZone: "Asia/Karachi" }) : "—";
+    $("amisStatus").innerHTML = `Aakhri update: <b>${esc(when)}</b> • Tareekh: <b>${esc(newest || "—")}</b> • ${todayList.length} rates, ${mandis} mandiyan • Kul (7 din): ${list.length}<br>
+      <span class="muted">Ye rates app mein khud aa jate hain (man / 40 kg). Aap ka apna rate usi din AMIS se pehle dikhta hai.</span>`;
+  } catch (e) { $("amisStatus").textContent = "AMIS status nahi mila: " + e.message; }
 }
 function renderStats() {
   const last = rates.length ? rates[0].date : "—";
