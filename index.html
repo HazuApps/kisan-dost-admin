@@ -79,6 +79,7 @@
       <button data-tab="tick">📢 Chalti line</button>
       <button data-tab="badge">✔️ Badge <span id="badgeCount" class="pill" style="display:none"></span></button>
       <button data-tab="users">👥 Users</button>
+      <button data-tab="team">🧑‍💼 Team</button>
       <button data-tab="cfg">⚙️ Settings</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
@@ -230,6 +231,13 @@
         <p class="muted">App se dukandaar ye form bhejte hain. <b>Approve</b> = dukan app mein aa jayegi. <b>Reject</b> = darkhwast delete.</p>
         <div class="tablewrap"><table><thead><tr><th>Date</th><th>Dukan / Maalik</th><th>Qisam</th><th>Zila / Pata</th><th>Phone</th><th>Location</th><th></th></tr></thead><tbody id="rq_rows"></tbody></table></div>
       </div>
+      <div class="card"><h2>🛒 Products ki darkhwastein (dukandaar se)</h2>
+        <p class="muted"><b>Approve</b> = product us dukan ke saath app mein nazar aayegi.</p>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Dukan</th><th>Product</th><th>Qeemat</th><th></th></tr></thead><tbody id="pr_rows"></tbody></table></div>
+      </div>
+      <div class="card"><h2>App mein products (sab dukanein)</h2>
+        <div class="tablewrap"><table><thead><tr><th>Dukan</th><th>Product</th><th>Qeemat</th><th></th></tr></thead><tbody id="pd_rows"></tbody></table></div>
+      </div>
     </section>
 
     <!-- TICKER (scrolling text line on app Home) -->
@@ -258,6 +266,27 @@
       <div class="card"><h2>Verified members (app mein public list)</h2>
         <p class="muted">Ye list app mein sab ko nazar aati hai (sirf naam, qisam, zila, dukan – phone nahi). <b>Hatayen</b> = tick wapas.</p>
         <div class="tablewrap"><table><thead><tr><th>Naam</th><th>Qisam</th><th>Zila</th><th>Dukan</th><th>Kab se</th><th></th></tr></thead><tbody id="v_rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TEAM (mandi reporters, shop owners) -->
+    <section id="tab-team" class="hide">
+      <div class="card"><h2>Team mein shamil karein</h2>
+        <p class="muted">User ne pehle app mein <b>login</b> kiya ho (Google ya email). Phir yahan us ka email/naam likh kar chunein.
+          <b>Mandi reporter</b> = sirf chune hue zilon ki mandiyon ke rate daal sakta hai. <b>Dukandaar</b> = apni dukan ki products add (aap ki approval se) aur remove kar sakta hai.</p>
+        <div class="grid">
+          <div style="grid-column:1/-1"><label>User (email ya naam likhein)</label>
+            <input id="tm_user" list="tm_users" placeholder="e.g. ali@gmail.com"><datalist id="tm_users"></datalist>
+            <div id="tm_pick" class="muted" style="margin-top:4px"></div></div>
+          <div><label>Kaam</label><select id="tm_role"><option value="reporter">📝 Mandi reporter</option><option value="shop">🏪 Dukandaar</option></select></div>
+          <div id="tm_shopBox" class="hide"><label>Kaunsi dukan (Dukanen list se)</label><select id="tm_shop"></select></div>
+          <div id="tm_distBox" style="grid-column:1/-1"><label>Zile (Ctrl dabaa kar ek se zyada chunein)</label>
+            <select id="tm_districts" multiple size="8" style="height:auto"></select></div>
+        </div>
+        <div class="row"><button id="tm_save" class="btn">Team mein add / update</button></div>
+      </div>
+      <div class="card"><h2>Team members</h2>
+        <div class="tablewrap"><table><thead><tr><th>Naam</th><th>Kaam</th><th>Zile / Dukan</th><th>Status</th><th></th></tr></thead><tbody id="tm_rows"></tbody></table></div>
       </div>
     </section>
 
@@ -373,13 +402,13 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadCfg(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadCfg(); }
 });
 
 // ---------- tabs ----------
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["mandi","ann","guides","inputs","shops","reqs","promo","tick","badge","users","cfg"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+  ["mandi","ann","guides","inputs","shops","reqs","promo","tick","badge","users","team","cfg"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
 });
 
 // ---------- mandi rates ----------
@@ -631,7 +660,7 @@ async function loadReqs() {
   const snap = await getDocs(collection(db, "shop_requests"));
   reqs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  const c = $("reqCount"); c.textContent = reqs.length; c.style.display = reqs.length ? "" : "none";
+  const c = $("reqCount"), n = reqs.length + prodReqs.length; c.textContent = n; c.style.display = n ? "" : "none";
   $("rq_rows").innerHTML = reqs.map(r => `<tr>
     <td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
     <td><b>${esc(r.shopName)}</b><br><span class="muted">${esc(r.ownerName)}</span>${r.items ? `<br><span class="muted">${esc(r.items)}</span>` : ""}</td>
@@ -843,6 +872,99 @@ $("v_rows").onclick = async (e) => {
     try { await deleteDoc(doc(db, "verified", id)); flash("Tick hata diya."); loadBadges(); }
     catch (err) { flash("Error: " + err.message, false); }
   }
+};
+
+
+// ---------- products (shop owners) ----------
+let prodReqs = [], prods = [];
+const shopName = (id) => (shops.find(x => x.id === id) || {}).name || "(dukan hata di gayi)";
+async function loadProducts() {
+  if (!shops.length) await loadShops().catch(() => {});
+  const [rq, pd] = await Promise.all([getDocs(collection(db, "product_requests")), getDocs(collection(db, "products"))]);
+  prodReqs = rq.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  prods = pd.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => shopName(a.supplierId).localeCompare(shopName(b.supplierId)));
+  const money = (p, u) => typeof p === "number" ? `Rs ${p.toLocaleString("en-PK")}${u ? " / " + esc(u) : ""}` : "—";
+  $("pr_rows").innerHTML = prodReqs.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td><td>${esc(shopName(r.supplierId))}</td>
+    <td><b>${esc(r.name)}</b>${r.note ? `<br><span class="muted">${esc(r.note)}</span>` : ""}</td><td>${money(r.price, r.unit)}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-pok="${r.id}">✅ Approve</button> <button class="btn red sm" data-pno="${r.id}">Reject</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
+  $("pd_rows").innerHTML = prods.map(p => `<tr><td>${esc(shopName(p.supplierId))}</td><td><b>${esc(p.name)}</b>${p.note ? `<br><span class="muted">${esc(p.note)}</span>` : ""}</td>
+    <td>${money(p.price, p.unit)}</td><td><button class="btn red sm" data-pdel="${p.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">Abhi koi product nahi.</td></tr>`;
+  const c = $("reqCount"), n = reqs.length + prodReqs.length; c.textContent = n; c.style.display = n ? "" : "none";
+}
+$("pr_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.pok) {
+    const r = prodReqs.find(x => x.id === t.dataset.pok); if (!r) return;
+    const data = { supplierId: r.supplierId, name: r.name, unit: r.unit || "", note: r.note || "", ownerUid: r.ownerUid || "",
+      active: true, updatedAt: new Date().toISOString() };
+    if (typeof r.price === "number") data.price = r.price;
+    try { await addDoc(collection(db, "products"), data); await deleteDoc(doc(db, "product_requests", r.id));
+      flash("Product approve ho gayi ✅"); loadProducts(); }
+    catch (err) { flash("Error: " + err.message, false); }
+  }
+  if (t.dataset.pno && confirm("Ye darkhwast reject (delete) karein?")) {
+    try { await deleteDoc(doc(db, "product_requests", t.dataset.pno)); loadProducts(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+$("pd_rows").onclick = async (e) => {
+  const id = e.target.dataset.pdel;
+  if (id && confirm("Ye product delete karein?")) {
+    try { await deleteDoc(doc(db, "products", id)); loadProducts(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+
+// ---------- team (reporters / shop owners) ----------
+let team = [], teamUser = null;
+async function loadTeam() {
+  if (!shops.length) await loadShops().catch(() => {});
+  const snap = await getDocs(collection(db, "staff"));
+  team = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  $("tm_districts").innerHTML = DISTRICTS.map(d => `<option value="${d[0]}">${esc(d[2])} – ${esc(d[1])}</option>`).join("");
+  $("tm_shop").innerHTML = shops.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("");
+  $("tm_rows").innerHTML = team.map(m => `<tr><td><b>${esc(m.name || "—")}</b><br><span class="muted">${esc(m.email || "")}</span></td>
+    <td>${m.role === "shop" ? "🏪 Dukandaar" : "📝 Mandi reporter"}</td>
+    <td>${m.role === "shop" ? esc(shopName(m.supplierId)) : (m.districts || []).map(d => esc(name(DISTRICTS, d)[2] || d)).join(", ")}</td>
+    <td><span class="pill ${m.active === false ? "off" : ""}">${m.active === false ? "Band" : "Active"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-mtog="${m.id}">${m.active === false ? "Chalu" : "Band"} karein</button>
+      <button class="btn red sm" data-mdel="${m.id}">Hatayen</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">Abhi team mein koi nahi.</td></tr>`;
+}
+function fillTeamUsers() {
+  $("tm_users").innerHTML = users.filter(u => u.provider && u.provider !== "anonymous")
+    .map(u => `<option value="${esc(u.email || u.name || u.id)}">${esc(u.name || "")} ${esc(ROLES[u.role] || "")}</option>`).join("");
+}
+$("tm_user").addEventListener("focus", fillTeamUsers);
+$("tm_user").addEventListener("input", () => {
+  const q = $("tm_user").value.trim().toLowerCase();
+  teamUser = users.find(u => u.provider && u.provider !== "anonymous" && [u.email, u.name, u.id].some(v => String(v || "").toLowerCase() === q)) || null;
+  $("tm_pick").textContent = teamUser ? `✅ ${teamUser.name || ""} (${teamUser.email || teamUser.id}) – ${name(DISTRICTS, teamUser.district)[2] || ""}` : (q ? "User nahi mila – pehle woh app mein login kare." : "");
+});
+$("tm_role").onchange = () => { const shop = $("tm_role").value === "shop";
+  $("tm_shopBox").classList.toggle("hide", !shop); $("tm_distBox").classList.toggle("hide", shop); };
+$("tm_save").onclick = async () => {
+  if (!teamUser) return flash("Pehle list se user chunein.", false);
+  const role = $("tm_role").value;
+  const data = { name: teamUser.name || "", email: teamUser.email || "", role, active: true, updatedAt: new Date().toISOString() };
+  if (role === "reporter") {
+    data.districts = [...$("tm_districts").selectedOptions].map(o => o.value);
+    if (!data.districts.length) return flash("Kam az kam aik zila chunein.", false);
+  } else {
+    data.supplierId = $("tm_shop").value;
+    if (!data.supplierId) return flash("Dukan chunein (pehle Dukanen tab mein dukan bani ho).", false);
+  }
+  try { await setDoc(doc(db, "staff", teamUser.id), data); flash("Team mein add ho gaya ✅ (app mein More → dobara kholein)");
+    $("tm_user").value = ""; teamUser = null; $("tm_pick").textContent = ""; loadTeam(); }
+  catch (err) { flash("Error: " + err.message, false); }
+};
+$("tm_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.mtog) { const m = team.find(x => x.id === t.dataset.mtog); if (!m) return;
+    try { await updateDoc(doc(db, "staff", m.id), { active: m.active === false }); loadTeam(); } catch (err) { flash("Error: " + err.message, false); } }
+  if (t.dataset.mdel && confirm("Is bande ko team se hata dein?")) {
+    try { await deleteDoc(doc(db, "staff", t.dataset.mdel)); loadTeam(); } catch (err) { flash("Error: " + err.message, false); } }
 };
 
 // ---------- promotions ----------
