@@ -80,6 +80,7 @@
       <button data-tab="badge">✔️ Badge <span id="badgeCount" class="pill" style="display:none"></span></button>
       <button data-tab="users">👥 Users</button>
       <button data-tab="team">🧑‍💼 Team</button>
+      <button data-tab="brokers">🤝 Brokers <span id="brokerCount" class="pill" style="display:none"></span></button>
       <button data-tab="cfg">⚙️ Settings</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
@@ -290,6 +291,20 @@
       </div>
     </section>
 
+    <!-- BROKERS (arhti / beopari) -->
+    <section id="tab-brokers" class="hide">
+      <div class="card"><h2>Aarhti / Beopari ki darkhwastein</h2>
+        <p class="muted">Pehle phone kar ke tasdeeq karein. <b>Approve</b> = list mein aa jayega + roz apna rate daal sakega.</p>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Naam / Firm</th><th>Mandi / Zila</th><th>Faslein</th><th>Phone</th><th>Location</th><th></th></tr></thead><tbody id="br_rq"></tbody></table></div>
+      </div>
+      <div class="card"><h2>App mein brokers</h2>
+        <div class="tablewrap"><table><thead><tr><th>Naam / Firm</th><th>Mandi / Zila</th><th>Aaj ke rate</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="br_rows"></tbody></table></div>
+      </div>
+      <div class="card"><h2>⚠️ Shikayatein</h2>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Broker</th><th>Shikayat</th><th></th></tr></thead><tbody id="br_rep"></tbody></table></div>
+      </div>
+    </section>
+
     <!-- USERS (profiles shared from the app) -->
     <section id="tab-users" class="hide">
       <div class="card"><h2>App users (jinhon ne profile share ki)</h2>
@@ -402,13 +417,13 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadCfg(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadBrokers(); loadCfg(); }
 });
 
 // ---------- tabs ----------
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["mandi","ann","guides","inputs","shops","reqs","promo","tick","badge","users","team","cfg"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+  ["mandi","ann","guides","inputs","shops","reqs","promo","tick","badge","users","team","brokers","cfg"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
 });
 
 // ---------- mandi rates ----------
@@ -925,8 +940,8 @@ async function loadTeam() {
   $("tm_districts").innerHTML = DISTRICTS.map(d => `<option value="${d[0]}">${esc(d[2])} – ${esc(d[1])}</option>`).join("");
   $("tm_shop").innerHTML = shops.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("");
   $("tm_rows").innerHTML = team.map(m => `<tr><td><b>${esc(m.name || "—")}</b><br><span class="muted">${esc(m.email || "")}</span></td>
-    <td>${m.role === "shop" ? "🏪 Dukandaar" : "📝 Mandi reporter"}</td>
-    <td>${m.role === "shop" ? esc(shopName(m.supplierId)) : (m.districts || []).map(d => esc(name(DISTRICTS, d)[2] || d)).join(", ")}</td>
+    <td>${m.role === "shop" ? "🏪 Dukandaar" : (m.role === "broker" ? "🤝 Broker" : "📝 Mandi reporter")}</td>
+    <td>${m.role === "shop" ? esc(shopName(m.supplierId)) : (m.role === "broker" ? "Brokers tab dekhein" : (m.districts || []).map(d => esc(name(DISTRICTS, d)[2] || d)).join(", "))}</td>
     <td><span class="pill ${m.active === false ? "off" : ""}">${m.active === false ? "Band" : "Active"}</span></td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-mtog="${m.id}">${m.active === false ? "Chalu" : "Band"} karein</button>
       <button class="btn red sm" data-mdel="${m.id}">Hatayen</button></td></tr>`).join("")
@@ -965,6 +980,79 @@ $("tm_rows").onclick = async (e) => {
     try { await updateDoc(doc(db, "staff", m.id), { active: m.active === false }); loadTeam(); } catch (err) { flash("Error: " + err.message, false); } }
   if (t.dataset.mdel && confirm("Is bande ko team se hata dein?")) {
     try { await deleteDoc(doc(db, "staff", t.dataset.mdel)); loadTeam(); } catch (err) { flash("Error: " + err.message, false); } }
+};
+
+
+// ---------- brokers ----------
+let brokerReqs = [], brokers = [], reports = [];
+const cropList = (a) => (Array.isArray(a) ? a : []).map(c => (CROPS.find(x => x[0] === c) || [c, c])[1]).join(", ");
+async function loadBrokers() {
+  const [rq, br, rp] = await Promise.all([getDocs(collection(db, "broker_requests")), getDocs(collection(db, "brokers")), getDocs(collection(db, "reports"))]);
+  brokerReqs = rq.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  brokers = br.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.firm || a.name).localeCompare(String(b.firm || b.name)));
+  reports = rp.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const c = $("brokerCount"), n = brokerReqs.length + reports.length; c.textContent = n; c.style.display = n ? "" : "none";
+  const ph = (p) => digits(p) ? `<a href="tel:${digits(p)}">📞 ${esc(p)}</a>` : "";
+  $("br_rq").innerHTML = brokerReqs.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
+    <td><b>${esc(r.firm)}</b><br>${esc(r.name)}<br><span class="muted">${esc(r.email || "")}</span></td>
+    <td>${esc(r.mandi)}<br><span class="muted">${esc(name(DISTRICTS, r.districtId)[2] || "")}</span><br><span class="muted">${esc(r.address || "")}</span></td>
+    <td>${esc(cropList(r.crops))}</td><td style="white-space:nowrap">${ph(r.phone)}${r.whatsapp ? `<br>WA: ${esc(r.whatsapp)}` : ""}</td>
+    <td>${typeof r.lat === "number" ? `<a href="${mapLink(r.lat, r.lng)}" target="_blank" rel="noopener">🗺️ Map</a>` : `<span class="muted">nahi</span>`}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-brok="${r.id}">✅ Approve</button> <button class="btn red sm" data-brno="${r.id}">Reject</button></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
+  const now = Date.now();
+  $("br_rows").innerHTML = brokers.map(b => {
+    const rates = Object.entries(b.rates || {}).filter(([, v]) => v && v.t && now - Date.parse(v.t) < 48 * 3600e3)
+      .map(([k, v]) => `${esc((CROPS.find(x => x[0] === k) || [k, k])[1])}: Rs ${Number(v.p).toLocaleString("en-PK")}`).join("<br>");
+    return `<tr><td><b>${esc(b.firm || "")}</b>${b.verified ? " ✔️" : ""}<br>${esc(b.name)}</td>
+    <td>${esc(b.mandi || "")}<br><span class="muted">${esc(name(DISTRICTS, b.districtId)[2] || "")}</span></td>
+    <td>${rates || `<span class="muted">—</span>`}</td><td style="white-space:nowrap">${ph(b.phone)}</td>
+    <td><span class="pill ${b.active === false ? "off" : ""}">${b.active === false ? "Chhupa" : "Active"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-brver="${b.id}">${b.verified ? "Tick hatayen" : "✔ Verified"}</button>
+      <button class="btn sec sm" data-brtog="${b.id}">${b.active === false ? "Dikhayen" : "Chhupayen"}</button>
+      <button class="btn red sm" data-brdel="${b.id}">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">Abhi koi broker nahi.</td></tr>`;
+  $("br_rep").innerHTML = reports.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td><td>${esc(r.brokerName || r.brokerId)}</td>
+    <td>${esc(r.reason)}</td><td><button class="btn red sm" data-rpdel="${r.id}">Hatayen</button></td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">Koi shikayat nahi.</td></tr>`;
+}
+$("br_rq").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.brok) {
+    const r = brokerReqs.find(x => x.id === t.dataset.brok); if (!r || !r.uid) return;
+    const data = { name: r.name || "", firm: r.firm || "", mandi: r.mandi || "", districtId: r.districtId || "", crops: r.crops || [],
+      phone: r.phone || "", whatsapp: r.whatsapp || "", address: r.address || "", verified: false, active: true, rates: {}, ratesAt: "",
+      since: today() };
+    if (typeof r.lat === "number" && typeof r.lng === "number") { data.lat = r.lat; data.lng = r.lng; }
+    try {
+      await setDoc(doc(db, "brokers", r.uid), data);
+      await setDoc(doc(db, "staff", r.uid), { name: r.name || "", email: r.email || "", role: "broker", active: true, updatedAt: new Date().toISOString() });
+      await deleteDoc(doc(db, "broker_requests", r.id));
+      flash("Broker approve ho gaya ✅"); loadBrokers(); loadTeam();
+    } catch (err) { flash("Error: " + err.message, false); }
+  }
+  if (t.dataset.brno && confirm("Ye darkhwast reject (delete) karein?")) {
+    try { await deleteDoc(doc(db, "broker_requests", t.dataset.brno)); loadBrokers(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+$("br_rows").onclick = async (e) => {
+  const t = e.target, b = brokers.find(x => x.id === (t.dataset.brver || t.dataset.brtog || t.dataset.brdel)); if (!b) return;
+  try {
+    if (t.dataset.brver) await updateDoc(doc(db, "brokers", b.id), { verified: !b.verified });
+    if (t.dataset.brtog) await updateDoc(doc(db, "brokers", b.id), { active: b.active === false });
+    if (t.dataset.brdel) {
+      if (!confirm("Ye broker app se poori tarah hata dein?")) return;
+      await deleteDoc(doc(db, "brokers", b.id));
+      await deleteDoc(doc(db, "staff", b.id)).catch(() => {});
+      loadTeam();
+    }
+    loadBrokers();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+$("br_rep").onclick = async (e) => {
+  const id = e.target.dataset.rpdel; if (!id) return;
+  try { await deleteDoc(doc(db, "reports", id)); loadBrokers(); } catch (err) { flash("Error: " + err.message, false); }
 };
 
 // ---------- promotions ----------
