@@ -79,7 +79,7 @@
       <button data-tab="tick">📢 Chalti line</button>
       <button data-tab="badge">✔️ Badge <span id="badgeCount" class="pill" style="display:none"></span></button>
       <button data-tab="users">👥 Users</button>
-      <button data-tab="team">🧑‍💼 Team</button>
+      <button data-tab="team">🧑‍💼 Team <span id="teamCount" class="pill" style="display:none"></span></button>
       <button data-tab="brokers">🤝 Brokers <span id="brokerCount" class="pill" style="display:none"></span></button>
       <button data-tab="cfg">⚙️ Settings</button>
     </div>
@@ -286,6 +286,10 @@
         </div>
         <div class="row"><button id="tm_save" class="btn">Team mein add / update</button></div>
       </div>
+      <div class="card"><h2>📝 Mandi reporter ki darkhwastein</h2>
+        <p class="muted">Phone kar ke tasdeeq karein. <b>Approve</b> = us ke zile ka reporter ban jayega (baad mein upar wale form se aur zile de sakte hain).</p>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Naam</th><th>Zila / Mandi</th><th>Phone</th><th>Roz mandi?</th><th></th></tr></thead><tbody id="rr_rows"></tbody></table></div>
+      </div>
       <div class="card"><h2>Team members</h2>
         <div class="tablewrap"><table><thead><tr><th>Naam</th><th>Kaam</th><th>Zile / Dukan</th><th>Status</th><th></th></tr></thead><tbody id="tm_rows"></tbody></table></div>
       </div>
@@ -417,7 +421,7 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadBrokers(); loadCfg(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadCfg(); }
 });
 
 // ---------- tabs ----------
@@ -733,7 +737,7 @@ $("c_test").onclick = async () => {
 
 // ---------- users ----------
 let users = [];
-const ROLES = { farmer: "🌾 Kisan", shopkeeper: "🏪 Dukandaar", both: "🌾🏪 Dono", other: "👤 Deegar" };
+const ROLES = { farmer: "🌾 Kisan", shopkeeper: "🏪 Dukandaar", both: "🌾🏪 Dono", other: "👤 Deegar", broker: "🤝 Aarhti" };
 const LAND = { own: "apni", lease: "theka", both: "apni+theka" };
 const WATER_NAMES = { tubewell: "tubewell", canal: "nehar", both: "tubewell+nehar", rain: "barani" };
 const water = (w) => String(w || "").split(",").filter(Boolean).map(x => WATER_NAMES[x] || x).join("+");
@@ -1053,6 +1057,38 @@ $("br_rows").onclick = async (e) => {
 $("br_rep").onclick = async (e) => {
   const id = e.target.dataset.rpdel; if (!id) return;
   try { await deleteDoc(doc(db, "reports", id)); loadBrokers(); } catch (err) { flash("Error: " + err.message, false); }
+};
+
+
+// ---------- reporter applications ----------
+let repReqs = [];
+async function loadRepReqs() {
+  const snap = await getDocs(collection(db, "reporter_requests"));
+  repReqs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const c = $("teamCount"); c.textContent = repReqs.length; c.style.display = repReqs.length ? "" : "none";
+  $("rr_rows").innerHTML = repReqs.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
+    <td><b>${esc(r.name)}</b><br><span class="muted">${esc(r.email || "")}</span>${r.about ? `<br><span class="muted">${esc(r.about)}</span>` : ""}</td>
+    <td>${esc(name(DISTRICTS, r.districtId)[2] || "")}<br><span class="urdu">${esc(r.mandi || "")}</span></td>
+    <td style="white-space:nowrap">${digits(r.phone) ? `<a href="tel:${digits(r.phone)}">📞 ${esc(r.phone)}</a>` : ""}</td>
+    <td>${r.daily ? "✅ Haan" : "Nahi"}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-rrok="${r.id}">✅ Approve</button> <button class="btn red sm" data-rrno="${r.id}">Reject</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
+}
+$("rr_rows").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.rrok) {
+    const r = repReqs.find(x => x.id === t.dataset.rrok); if (!r || !r.uid) return;
+    try {
+      await setDoc(doc(db, "staff", r.uid), { name: r.name || "", email: r.email || "", role: "reporter",
+        districts: r.districtId ? [r.districtId] : [], active: true, updatedAt: new Date().toISOString() });
+      await deleteDoc(doc(db, "reporter_requests", r.id));
+      flash("Reporter ban gaya ✅"); loadRepReqs(); loadTeam();
+    } catch (err) { flash("Error: " + err.message, false); }
+  }
+  if (t.dataset.rrno && confirm("Ye darkhwast reject (delete) karein?")) {
+    try { await deleteDoc(doc(db, "reporter_requests", t.dataset.rrno)); loadRepReqs(); } catch (err) { flash("Error: " + err.message, false); }
+  }
 };
 
 // ---------- promotions ----------
