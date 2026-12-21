@@ -81,6 +81,7 @@
       <button data-tab="users">👥 Users</button>
       <button data-tab="team">🧑‍💼 Team <span id="teamCount" class="pill" style="display:none"></span></button>
       <button data-tab="brokers">🤝 Brokers <span id="brokerCount" class="pill" style="display:none"></span></button>
+      <button data-tab="reviews">⭐ Reviews</button>
       <button data-tab="cfg">⚙️ Settings</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
@@ -211,6 +212,7 @@
             <option value="machinery">Machinery / Auzaar</option><option value="tractor">Tractor service</option><option value="other">Deegar</option></select></div>
           <div><label>Zila</label><select id="sh_district"></select></div>
           <div><label>Phone (e.g. 03001234567)</label><input id="sh_phone"></div>
+          <div><label>WhatsApp hai?</label><select id="sh_hwa"><option value="yes">Haan</option><option value="no">Nahi (sirf Call)</option></select></div>
           <div><label>WhatsApp (khali = wohi phone)</label><input id="sh_wa"></div>
           <div class="full"><label>Pata / Address</label><input id="sh_addr"></div>
           <div class="full"><label>Note (optional)</label><input id="sh_note"></div>
@@ -309,6 +311,20 @@
       </div>
     </section>
 
+    <!-- REVIEWS (stars for brokers + shops) -->
+    <section id="tab-reviews" class="hide">
+      <div class="card"><h2>⭐ Reviews (Broker + Dukan)</h2>
+        <p class="muted">Har login user har broker/dukan ko <b>aik</b> review de sakta hai. Gali ya ghalat review <b>Delete</b> kar dein.
+          App mein stars ka hisaab Cloudflare server har 10 minute baad khud nikalta hai (delete ke baad bhi).</p>
+        <div id="rv_status" class="muted" style="margin-bottom:8px"></div>
+        <div class="grid">
+          <div><label>Qisam</label><select id="rv_type"><option value="">Sab</option><option value="broker">Broker</option><option value="shop">Dukan</option></select></div>
+          <div><label>Stars</label><select id="rv_stars"><option value="">Sab</option><option value="low">Sirf 1-2 star</option><option value="text">Sirf comment wale</option></select></div>
+        </div>
+        <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Kis ka</th><th>Stars</th><th>Comment</th><th>Kis ne</th><th></th></tr></thead><tbody id="rv_rows"></tbody></table></div>
+      </div>
+    </section>
+
     <!-- USERS (profiles shared from the app) -->
     <section id="tab-users" class="hide">
       <div class="card"><h2>App users (jinhon ne profile share ki)</h2>
@@ -319,6 +335,7 @@
           <div><label>Qisam</label><select id="u_role"><option value="">Sab</option><option value="farmer">Kisan</option>
             <option value="shopkeeper">Dukandaar</option><option value="both">Kisan + Dukandaar</option><option value="other">Deegar</option></select></div>
           <div><label>Zila</label><select id="u_district"></select></div>
+          <div><label>Login</label><select id="u_login"><option value="">Sab</option><option value="in">🔐 Sirf login wale</option><option value="guest">👤 Sirf bina login wale</option></select></div>
           <div style="align-self:end"><label><input id="u_filled" type="checkbox" checked style="width:auto"> Sirf jin ki profile bhari hai</label></div>
           <div style="align-self:end"><button id="u_csv" class="btn sec" type="button">⬇️ Excel (CSV) download</button></div>
         </div>
@@ -421,7 +438,7 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadCfg(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadReviews(); loadCfg(); }
 });
 
 // ---------- tabs ----------
@@ -643,7 +660,7 @@ async function loadShops() {
     <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`).join("")
     || `<tr><td colspan="6" class="muted">Abhi koi dukan nahi.</td></tr>`;
 }
-function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr","sh_note","sh_lat","sh_lng"].forEach(i => $(i).value = "");
+function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr","sh_note","sh_lat","sh_lng"].forEach(i => $(i).value = ""); $("sh_hwa").value = "yes";
   $("sh_verified").checked = false; $("sh_active").checked = true; $("shopFormTitle").textContent = "Nayi dukan / supplier"; $("sh_cancel").classList.add("hide"); }
 $("sh_cancel").onclick = resetShop;
 $("sh_rows").onclick = async (e) => {
@@ -651,7 +668,7 @@ $("sh_rows").onclick = async (e) => {
   if (t.dataset.edit) {
     const x = shops.find(y => y.id === t.dataset.edit); editShop = x.id;
     $("sh_name").value = x.name || ""; $("sh_cat").value = x.category || "other"; $("sh_district").value = x.districtId || "";
-    $("sh_phone").value = x.phone || ""; $("sh_wa").value = x.whatsapp || ""; $("sh_addr").value = x.address || ""; $("sh_note").value = x.note || "";
+    $("sh_phone").value = x.phone || ""; $("sh_wa").value = x.whatsapp || ""; $("sh_hwa").value = x.hasWhatsapp === false ? "no" : "yes"; $("sh_addr").value = x.address || ""; $("sh_note").value = x.note || "";
     $("sh_lat").value = x.lat ?? ""; $("sh_lng").value = x.lng ?? "";
     $("sh_verified").checked = !!x.verified; $("sh_active").checked = x.active !== false;
     $("shopFormTitle").textContent = "Edit dukan"; $("sh_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
@@ -662,7 +679,7 @@ $("sh_save").onclick = async () => {
   const nm = $("sh_name").value.trim();
   if (!nm) return flash("Naam lazmi hai.", false);
   const data = { name: nm, category: $("sh_cat").value, districtId: $("sh_district").value || null, phone: $("sh_phone").value.trim(),
-    whatsapp: $("sh_wa").value.trim(), address: $("sh_addr").value.trim(), note: $("sh_note").value.trim(),
+    whatsapp: $("sh_wa").value.trim(), hasWhatsapp: $("sh_hwa").value !== "no", address: $("sh_addr").value.trim(), note: $("sh_note").value.trim(),
     verified: $("sh_verified").checked, active: $("sh_active").checked, updatedAt: new Date().toISOString() };
   const la = parseFloat($("sh_lat").value), lo = parseFloat($("sh_lng").value);
   if (!isNaN(la) && !isNaN(lo)) { data.lat = la; data.lng = lo; }
@@ -685,7 +702,7 @@ async function loadReqs() {
     <td><b>${esc(r.shopName)}</b><br><span class="muted">${esc(r.ownerName)}</span>${r.items ? `<br><span class="muted">${esc(r.items)}</span>` : ""}</td>
     <td>${esc(SHOP_CATS[r.category] || r.category)}</td>
     <td>${esc(name(DISTRICTS, r.districtId)[2] || "")}<br><span class="muted">${esc(r.address)}</span></td>
-    <td>${esc(r.phone)}${r.whatsapp ? `<br><span class="muted">WA: ${esc(r.whatsapp)}</span>` : ""}</td>
+    <td>${esc(r.phone)}${r.hasWhatsapp === false ? `<br><span class="muted">WhatsApp: Nahi (sirf call)</span>` : (r.whatsapp ? `<br><span class="muted">WA: ${esc(r.whatsapp)}</span>` : `<br><span class="muted">WA: isi number par</span>`)}</td>
     <td>${typeof r.lat === "number" && typeof r.lng === "number" ? `<a href="${mapLink(r.lat, r.lng)}" target="_blank" rel="noopener">🗺️ Map par dekhein</a>` : `<span class="muted">nahi di</span>`}</td>
     <td style="white-space:nowrap"><button class="btn sm" data-ok="${r.id}">✅ Approve</button> <button class="btn red sm" data-no="${r.id}">Reject</button></td></tr>`).join("")
     || `<tr><td colspan="7" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
@@ -695,7 +712,7 @@ $("rq_rows").onclick = async (e) => {
   if (t.dataset.ok) {
     const r = reqs.find(x => x.id === t.dataset.ok); if (!r) return;
     const data = { name: r.shopName, category: r.category || "other", districtId: r.districtId || null, phone: r.phone || "",
-      whatsapp: r.whatsapp || "", address: r.address || "", note: [r.ownerName, r.items].filter(Boolean).join(" • "),
+      whatsapp: r.whatsapp || "", hasWhatsapp: r.hasWhatsapp !== false, address: r.address || "", note: [r.ownerName, r.items].filter(Boolean).join(" • "),
       verified: false, active: true, updatedAt: new Date().toISOString() };
     if (typeof r.lat === "number" && typeof r.lng === "number") { data.lat = r.lat; data.lng = r.lng; }
     try {
@@ -750,17 +767,20 @@ async function loadUsers() {
   users = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   const count = (f) => users.filter(f).length;
   const chip = (t, n) => `<span class="pill" style="font-size:14px;padding:6px 12px">${t}: <b>${n}</b></span>`;
-  $("u_stats").innerHTML = chip("Kul app users", users.length) + chip("Profile bhari", count(filled)) +
-    chip("Login wale", count(u => u.provider && u.provider !== "anonymous")) +
+  $("u_stats").innerHTML = chip("Kul app users", users.length) + chip("🔐 Login wale", count(isLoggedIn)) +
+    chip("👤 Bina login", count(u => !isLoggedIn(u))) + chip("Profile bhari", count(filled)) +
     Object.entries(ROLES).map(([k, v]) => chip(v, count(u => u.role === k))).join("") +
     DISTRICTS.map(d => [d[2], count(u => u.district === d[0])]).filter(x => x[1] > 0)
       .sort((a, b) => b[1] - a[1]).map(x => chip(x[0], x[1])).join("");
   renderUsers();
 }
 const filled = (u) => !!(u.name || u.phone);
+const isLoggedIn = (u) => !!u.provider && u.provider !== "anonymous";
 function filteredUsers() {
   const q = $("u_q").value.trim().toLowerCase(), r = $("u_role").value, d = $("u_district").value, f = $("u_filled").checked;
+  const lg = $("u_login").value;
   return users.filter(u => (!f || filled(u)) && (!r || u.role === r) && (!d || u.district === d) &&
+    (!lg || (lg === "in" ? isLoggedIn(u) : !isLoggedIn(u))) &&
     (!q || [u.name, u.village, u.tehsil, u.phone, u.email, u.shopName].join(" ").toLowerCase().includes(q)));
 }
 function renderUsers() {
@@ -780,7 +800,7 @@ function renderUsers() {
       <td>${esc(String(u.updatedAt || "").slice(0, 10))}${u.appVersion ? `<br><span class="muted">v${esc(u.appVersion)}</span>` : ""}</td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">Abhi koi user nahi.</td></tr>`;
 }
-["u_q", "u_role", "u_district", "u_filled"].forEach(id => $(id).addEventListener("input", renderUsers));
+["u_q", "u_role", "u_district", "u_filled", "u_login"].forEach(id => $(id).addEventListener("input", renderUsers));
 $("u_rows").onclick = async (e) => {
   const id = e.target.dataset.uver; if (!id) return;
   const u = users.find(x => x.id === id); if (!u) return;
@@ -996,12 +1016,15 @@ async function loadBrokers() {
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   brokers = br.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.firm || a.name).localeCompare(String(b.firm || b.name)));
   reports = rp.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const repBy = {};
+  for (const r of reports) (repBy[r.brokerId] = repBy[r.brokerId] || new Set()).add(r.uid || r.id);
   const c = $("brokerCount"), n = brokerReqs.length + reports.length; c.textContent = n; c.style.display = n ? "" : "none";
   const ph = (p) => digits(p) ? `<a href="tel:${digits(p)}">📞 ${esc(p)}</a>` : "";
   $("br_rq").innerHTML = brokerReqs.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
     <td><b>${esc(r.firm)}</b><br>${esc(r.name)}<br><span class="muted">${esc(r.email || "")}</span></td>
     <td>${esc(r.mandi)}<br><span class="muted">${esc(name(DISTRICTS, r.districtId)[2] || "")}</span><br><span class="muted">${esc(r.address || "")}</span></td>
-    <td>${esc(cropList(r.crops))}</td><td style="white-space:nowrap">${ph(r.phone)}${r.whatsapp ? `<br>WA: ${esc(r.whatsapp)}` : ""}</td>
+    <td>${esc(cropList(r.crops))}${r.openFrom ? `<br><span class="muted">🕘 ${esc(r.openFrom)}–${esc(r.openTo || "")}</span>` : ""}</td>
+    <td style="white-space:nowrap">${ph(r.phone)}${r.hasWhatsapp === false ? `<br><span class="muted">WhatsApp: Nahi</span>` : (r.whatsapp ? `<br>WA: ${esc(r.whatsapp)}` : `<br><span class="muted">WA: isi number par</span>`)}</td>
     <td>${typeof r.lat === "number" ? `<a href="${mapLink(r.lat, r.lng)}" target="_blank" rel="noopener">🗺️ Map</a>` : `<span class="muted">nahi</span>`}</td>
     <td style="white-space:nowrap"><button class="btn sm" data-brok="${r.id}">✅ Approve</button> <button class="btn red sm" data-brno="${r.id}">Reject</button></td></tr>`).join("")
     || `<tr><td colspan="7" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
@@ -1012,13 +1035,16 @@ async function loadBrokers() {
     return `<tr><td><b>${esc(b.firm || "")}</b>${b.verified ? " ✔️" : ""}<br>${esc(b.name)}</td>
     <td>${esc(b.mandi || "")}<br><span class="muted">${esc(name(DISTRICTS, b.districtId)[2] || "")}</span></td>
     <td>${rates || `<span class="muted">—</span>`}</td><td style="white-space:nowrap">${ph(b.phone)}</td>
-    <td><span class="pill ${b.active === false ? "off" : ""}">${b.active === false ? "Chhupa" : "Active"}</span></td>
+    <td><span class="pill ${b.active === false ? "off" : ""}">${b.active === false ? "Chhupa" : "Active"}</span>
+      ${(repBy[b.id]?.size || 0) >= 3 ? `<br><span class="pill off" title="3+ logon ki shikayat: app mein khud chhup gaya">🙈 ${repBy[b.id].size} shikayatein – app mein chhupa</span>` : (repBy[b.id]?.size ? `<br><span class="muted">⚠️ ${repBy[b.id].size} shikayat</span>` : "")}
+      ${b.hasWhatsapp === false ? `<br><span class="muted">WhatsApp: Nahi</span>` : ""}${b.openFrom ? `<br><span class="muted">🕘 ${esc(b.openFrom)}–${esc(b.openTo || "")}</span>` : ""}</td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-brver="${b.id}">${b.verified ? "Tick hatayen" : "✔ Verified"}</button>
       <button class="btn sec sm" data-brtog="${b.id}">${b.active === false ? "Dikhayen" : "Chhupayen"}</button>
       <button class="btn red sm" data-brdel="${b.id}">Delete</button></td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">Abhi koi broker nahi.</td></tr>`;
   $("br_rep").innerHTML = reports.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td><td>${esc(r.brokerName || r.brokerId)}</td>
-    <td>${esc(r.reason)}</td><td><button class="btn red sm" data-rpdel="${r.id}">Hatayen</button></td></tr>`).join("")
+    <td>${esc(r.reason)}</td><td style="white-space:nowrap"><button class="btn red sm" data-rpdel="${r.id}">Hatayen</button>
+      <button class="btn sec sm" data-rpall="${esc(r.brokerId)}" title="Is broker ki sab shikayatein hata dein (wapis list mein aa jayega)">Sab hatayen + wapis dikhayen</button></td></tr>`).join("")
     || `<tr><td colspan="4" class="muted">Koi shikayat nahi.</td></tr>`;
 }
 $("br_rq").onclick = async (e) => {
@@ -1026,8 +1052,8 @@ $("br_rq").onclick = async (e) => {
   if (t.dataset.brok) {
     const r = brokerReqs.find(x => x.id === t.dataset.brok); if (!r || !r.uid) return;
     const data = { name: r.name || "", firm: r.firm || "", mandi: r.mandi || "", districtId: r.districtId || "", crops: r.crops || [],
-      phone: r.phone || "", whatsapp: r.whatsapp || "", address: r.address || "", verified: false, active: true, rates: {}, ratesAt: "",
-      since: today() };
+      phone: r.phone || "", whatsapp: r.whatsapp || "", hasWhatsapp: r.hasWhatsapp !== false, openFrom: r.openFrom || "", openTo: r.openTo || "",
+      address: r.address || "", verified: false, active: true, rates: {}, ratesAt: "", since: today() };
     if (typeof r.lat === "number" && typeof r.lng === "number") { data.lat = r.lat; data.lng = r.lng; }
     try {
       await setDoc(doc(db, "brokers", r.uid), data);
@@ -1055,8 +1081,48 @@ $("br_rows").onclick = async (e) => {
   } catch (err) { flash("Error: " + err.message, false); }
 };
 $("br_rep").onclick = async (e) => {
-  const id = e.target.dataset.rpdel; if (!id) return;
-  try { await deleteDoc(doc(db, "reports", id)); loadBrokers(); } catch (err) { flash("Error: " + err.message, false); }
+  const id = e.target.dataset.rpdel, all = e.target.dataset.rpall;
+  try {
+    if (id) await deleteDoc(doc(db, "reports", id));
+    if (all) {
+      if (!confirm("Is broker ki SAB shikayatein hata dein? Woh 10 minute mein app ki list mein wapis aa jayega.")) return;
+      for (const r of reports.filter(x => x.brokerId === all)) await deleteDoc(doc(db, "reports", r.id));
+      flash("Shikayatein hat gayin ✅ 10 minute mein broker wapis nazar aayega.");
+    }
+    if (id || all) loadBrokers();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+
+// ---------- reviews ----------
+let reviews = [];
+async function loadReviews() {
+  try {
+    const [rv, sm] = await Promise.all([getDocs(collection(db, "reviews")), getDoc(doc(db, "summary", "community"))]);
+    reviews = rv.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const at = sm.exists() ? String(sm.data().updatedAt || "") : "";
+    $("rv_status").textContent = at ? `Server ne aakhri dafa hisaab kiya: ${at.slice(0, 16).replace("T", " ")} (UTC)` :
+      "Server ne abhi tak hisaab nahi kiya (Cloudflare Worker update karein).";
+  } catch (err) { $("rv_status").textContent = "Reviews load nahi huay: " + err.message + " (Firestore rules update kiye?)"; }
+  renderReviews();
+}
+function reviewTarget(r) {
+  if (r.type === "broker") { const b = brokers.find(x => x.id === r.targetId); return "🤝 " + (b ? (b.firm || b.name) : r.targetId); }
+  const sh = (typeof shops !== "undefined" ? shops : []).find(x => x.id === r.targetId);
+  return "🏪 " + (sh ? sh.name : r.targetId);
+}
+function renderReviews() {
+  const t = $("rv_type").value, st = $("rv_stars").value;
+  const list = reviews.filter(r => (!t || r.type === t) && (!st || (st === "low" ? r.stars <= 2 : !!r.text)));
+  $("rv_rows").innerHTML = list.map(r => `<tr><td>${esc(String(r.at || "").slice(0, 10))}</td><td>${esc(reviewTarget(r))}</td>
+    <td style="white-space:nowrap">${"⭐".repeat(Math.max(1, Math.min(5, Number(r.stars) || 0)))}</td><td>${esc(r.text || "")}</td>
+    <td>${esc(r.name || "")}</td><td><button class="btn red sm" data-rvdel="${esc(r.id)}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">Abhi koi review nahi.</td></tr>`;
+}
+["rv_type", "rv_stars"].forEach(id => $(id).addEventListener("input", renderReviews));
+$("rv_rows").onclick = async (e) => {
+  const id = e.target.dataset.rvdel; if (!id || !confirm("Ye review delete kar dein?")) return;
+  try { await deleteDoc(doc(db, "reviews", id)); flash("Review delete ho gaya ✅ (10 minute mein app se bhi hat jayega)"); loadReviews(); }
+  catch (err) { flash("Error: " + err.message, false); }
 };
 
 
