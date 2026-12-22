@@ -81,6 +81,7 @@
       <button data-tab="users">👥 Users</button>
       <button data-tab="team">🧑‍💼 Team <span id="teamCount" class="pill" style="display:none"></span></button>
       <button data-tab="brokers">🤝 Brokers <span id="brokerCount" class="pill" style="display:none"></span></button>
+      <button data-tab="vets">🩺 Vets <span id="vetCount" class="pill" style="display:none"></span></button>
       <button data-tab="reviews">⭐ Reviews</button>
       <button data-tab="cfg">⚙️ Settings</button>
     </div>
@@ -311,6 +312,17 @@
       </div>
     </section>
 
+    <!-- VETS (vaccinators / animal doctors – Animal care) -->
+    <section id="tab-vets" class="hide">
+      <div class="card"><h2>🩺 Vaccinator / Doctor ki darkhwastein</h2>
+        <p class="muted">Pehle phone kar ke tasdeeq karein. <b>Approve</b> = app mein "Vaccinator / Doctor" list mein aa jayega.</p>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Naam</th><th>Qisam / Zila</th><th>Kaam</th><th>Phone</th><th>Location</th><th></th></tr></thead><tbody id="vt_rq"></tbody></table></div>
+      </div>
+      <div class="card"><h2>App mein vaccinator / doctor</h2>
+        <div class="tablewrap"><table><thead><tr><th>Naam</th><th>Qisam / Zila</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="vt_rows"></tbody></table></div>
+      </div>
+    </section>
+
     <!-- REVIEWS (stars for brokers + shops) -->
     <section id="tab-reviews" class="hide">
       <div class="card"><h2>⭐ Reviews (Broker + Dukan)</h2>
@@ -318,7 +330,7 @@
           App mein stars ka hisaab Cloudflare server har 10 minute baad khud nikalta hai (delete ke baad bhi).</p>
         <div id="rv_status" class="muted" style="margin-bottom:8px"></div>
         <div class="grid">
-          <div><label>Qisam</label><select id="rv_type"><option value="">Sab</option><option value="broker">Broker</option><option value="shop">Dukan</option></select></div>
+          <div><label>Qisam</label><select id="rv_type"><option value="">Sab</option><option value="broker">Broker</option><option value="shop">Dukan</option><option value="vet">Vaccinator / Doctor</option></select></div>
           <div><label>Stars</label><select id="rv_stars"><option value="">Sab</option><option value="low">Sirf 1-2 star</option><option value="text">Sirf comment wale</option></select></div>
         </div>
         <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Kis ka</th><th>Stars</th><th>Comment</th><th>Kis ne</th><th></th></tr></thead><tbody id="rv_rows"></tbody></table></div>
@@ -438,7 +450,7 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadReviews(); loadCfg(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadVets(); loadReviews(); loadCfg(); }
 });
 
 // ---------- tabs ----------
@@ -1093,6 +1105,66 @@ $("br_rep").onclick = async (e) => {
   } catch (err) { flash("Error: " + err.message, false); }
 };
 
+// ---------- vets (vaccinator / animal doctor) ----------
+let vetReqs = [], vets = [];
+const vetKind = (k) => k === "doctor" ? "🩺 Doctor" : "💉 Vaccinator";
+async function loadVets() {
+  try {
+    const [rq, vt] = await Promise.all([getDocs(collection(db, "vet_requests")), getDocs(collection(db, "vets"))]);
+    vetReqs = rq.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    vets = vt.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  } catch (err) { $("vt_rq").innerHTML = `<tr><td colspan="7" class="muted">Load nahi hua: ${esc(err.message)} (Firestore rules update kiye?)</td></tr>`; return; }
+  const c = $("vetCount"); c.textContent = vetReqs.length; c.style.display = vetReqs.length ? "" : "none";
+  const ph = (p) => digits(p) ? `<a href="tel:${digits(p)}">📞 ${esc(p)}</a>` : "";
+  const wa = (r) => r.hasWhatsapp === false ? `<br><span class="muted">WhatsApp: Nahi</span>` : (r.whatsapp ? `<br>WA: ${esc(r.whatsapp)}` : `<br><span class="muted">WA: isi number par</span>`);
+  $("vt_rq").innerHTML = vetReqs.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
+    <td><b>${esc(r.name)}</b><br><span class="muted">${esc(r.email || "")}</span></td>
+    <td>${vetKind(r.kind)}<br><span class="muted">${esc(name(DISTRICTS, r.districtId)[2] || "")}</span><br><span class="muted">${esc(r.address || "")}</span></td>
+    <td>${esc(r.services || "")}</td><td style="white-space:nowrap">${ph(r.phone)}${wa(r)}</td>
+    <td>${typeof r.lat === "number" ? `<a href="${mapLink(r.lat, r.lng)}" target="_blank" rel="noopener">🗺️ Map</a>` : `<span class="muted">nahi</span>`}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-vtok="${r.id}">✅ Approve</button> <button class="btn red sm" data-vtno="${r.id}">Reject</button></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
+  $("vt_rows").innerHTML = vets.map(v => `<tr><td><b>${esc(v.name)}</b>${v.verified ? " ✔️" : ""}<br><span class="muted">${esc(v.services || "")}</span></td>
+    <td>${vetKind(v.kind)}<br><span class="muted">${esc(name(DISTRICTS, v.districtId)[2] || "")}</span></td>
+    <td style="white-space:nowrap">${ph(v.phone)}${wa(v)}</td>
+    <td><span class="pill ${v.active === false ? "off" : ""}">${v.active === false ? "Chhupa" : "Active"}</span></td>
+    <td style="white-space:nowrap"><button class="btn sec sm" data-vtver="${v.id}">${v.verified ? "Tick hatayen" : "✔ Verified"}</button>
+      <button class="btn sec sm" data-vttog="${v.id}">${v.active === false ? "Dikhayen" : "Chhupayen"}</button>
+      <button class="btn red sm" data-vtdel="${v.id}">Delete</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">Abhi koi nahi.</td></tr>`;
+}
+$("vt_rq").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.vtok) {
+    const r = vetReqs.find(x => x.id === t.dataset.vtok); if (!r || !r.uid) return;
+    const data = { name: r.name || "", kind: r.kind === "doctor" ? "doctor" : "vaccinator", districtId: r.districtId || "",
+      phone: r.phone || "", whatsapp: r.whatsapp || "", hasWhatsapp: r.hasWhatsapp !== false, services: r.services || "",
+      address: r.address || "", verified: false, active: true, since: today() };
+    if (typeof r.lat === "number" && typeof r.lng === "number") { data.lat = r.lat; data.lng = r.lng; }
+    try {
+      await setDoc(doc(db, "vets", r.uid), data);
+      await deleteDoc(doc(db, "vet_requests", r.id));
+      flash("Approve ho gaya ✅"); loadVets();
+    } catch (err) { flash("Error: " + err.message, false); }
+  }
+  if (t.dataset.vtno && confirm("Ye darkhwast reject (delete) karein?")) {
+    try { await deleteDoc(doc(db, "vet_requests", t.dataset.vtno)); loadVets(); } catch (err) { flash("Error: " + err.message, false); }
+  }
+};
+$("vt_rows").onclick = async (e) => {
+  const t = e.target, v = vets.find(x => x.id === (t.dataset.vtver || t.dataset.vttog || t.dataset.vtdel)); if (!v) return;
+  try {
+    if (t.dataset.vtver) await updateDoc(doc(db, "vets", v.id), { verified: !v.verified });
+    if (t.dataset.vttog) await updateDoc(doc(db, "vets", v.id), { active: v.active === false });
+    if (t.dataset.vtdel) {
+      if (!confirm("Ye app se poori tarah hata dein?")) return;
+      await deleteDoc(doc(db, "vets", v.id));
+    }
+    loadVets();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+
 // ---------- reviews ----------
 let reviews = [];
 async function loadReviews() {
@@ -1106,6 +1178,7 @@ async function loadReviews() {
   renderReviews();
 }
 function reviewTarget(r) {
+  if (r.type === "vet") { const v = vets.find(x => x.id === r.targetId); return "🩺 " + (v ? v.name : r.targetId); }
   if (r.type === "broker") { const b = brokers.find(x => x.id === r.targetId); return "🤝 " + (b ? (b.firm || b.name) : r.targetId); }
   const sh = (typeof shops !== "undefined" ? shops : []).find(x => x.id === r.targetId);
   return "🏪 " + (sh ? sh.name : r.targetId);
