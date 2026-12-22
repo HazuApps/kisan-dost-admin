@@ -84,6 +84,7 @@
       <button data-tab="brokers">🤝 Brokers <span id="brokerCount" class="pill" style="display:none"></span></button>
       <button data-tab="vets">🩺 Vets <span id="vetCount" class="pill" style="display:none"></span></button>
       <button data-tab="reviews">⭐ Reviews</button>
+      <button data-tab="feed">💬 Feedback <span id="feedCount" class="pill" style="display:none"></span></button>
       <button data-tab="cfg">⚙️ Settings</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
@@ -324,6 +325,22 @@
       </div>
     </section>
 
+    <!-- FEEDBACK (advice + contact messages written in the app) -->
+    <section id="tab-feed" class="hide">
+      <div class="card"><h2>💬 Feedback (app se aaye paigham)</h2>
+        <p class="muted">App mein "Hamein mashwara dein" aur "Rabta aur raye" se log jo likhte hain woh yahan aata hai. Gmail par kuch nahi jata.
+          Parh kar <b>Dekh liya</b> dabayein, zaroorat na ho to <b>Delete</b>.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap" id="fb_boxes"></div>
+        <div class="grid" style="margin-top:12px">
+          <div><label>Qisam</label><select id="fb_kind"><option value="">Sab</option><option value="idea">💡 Mashwara</option><option value="problem">🛠️ Masla</option><option value="question">❓ Sawal</option><option value="praise">👍 Tareef</option></select></div>
+          <div><label>Haalat</label><select id="fb_state"><option value="">Sab</option><option value="new">Sirf naye</option><option value="seen">Dekhe hue</option></select></div>
+          <div><label>Talash (paigham, naam, phone)</label><input id="fb_q" placeholder="..."></div>
+        </div>
+        <div id="fb_status" class="muted" style="margin:10px 0"></div>
+        <div class="tablewrap"><table><thead><tr><th>Waqt</th><th>Qisam</th><th>Paigham</th><th>Kis ne</th><th>Rabta</th><th></th></tr></thead><tbody id="fb_rows"></tbody></table></div>
+      </div>
+    </section>
+
     <!-- REVIEWS (stars for brokers + shops) -->
     <section id="tab-reviews" class="hide">
       <div class="card"><h2>⭐ Reviews (Broker + Dukan)</h2>
@@ -476,7 +493,7 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadVets(); loadReviews(); loadCfg(); loadPrem(); loadLogo(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadVets(); loadReviews(); loadFeed(); loadCfg(); loadPrem(); loadLogo(); }
 });
 
 // ---------- tabs ----------
@@ -1308,6 +1325,52 @@ $("vt_rows").onclick = async (e) => {
       await deleteDoc(doc(db, "vets", v.id));
     }
     loadVets();
+  } catch (err) { flash("Error: " + err.message, false); }
+};
+
+// ---------- feedback (advice + contact messages from the app) ----------
+let feeds = [], feedBox = "";
+const FB_BOX = { advice: "💡 Mashware", contact: "📨 Rabta / Raye" };
+const FB_KIND = { idea: "💡 Mashwara", problem: "🛠️ Masla", question: "❓ Sawal", praise: "👍 Tareef" };
+const fbTime = (t) => { const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" }); };
+async function loadFeed() {
+  try {
+    const snap = await getDocs(query(collection(db, "feedback"), orderBy("createdAt", "desc"), limit(500)));
+    feeds = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    $("fb_status").textContent = "";
+  } catch (err) { feeds = []; $("fb_status").textContent = "Feedback load nahi hui: " + err.message + " (Nayi firestore.rules publish karein)"; }
+  renderFeed();
+}
+function renderFeed() {
+  const fresh = feeds.filter(f => f.status !== "seen").length, c = $("feedCount");
+  c.textContent = fresh; c.style.display = fresh ? "" : "none";
+  $("fb_boxes").innerHTML = [["", "Sab"], ...Object.entries(FB_BOX)].map(([k, v]) => {
+    const all = feeds.filter(f => !k || f.box === k), n = all.filter(f => f.status !== "seen").length;
+    return `<button type="button" class="btn ${feedBox === k ? "" : "sec"} sm" data-fbox="${k}">${v} (${all.length}${n ? ", " + n + " naye" : ""})</button>`;
+  }).join("");
+  const kind = $("fb_kind").value, st = $("fb_state").value, q = $("fb_q").value.trim().toLowerCase();
+  const list = feeds.filter(f => (!feedBox || f.box === feedBox) && (!kind || f.kind === kind) &&
+    (!st || (st === "seen") === (f.status === "seen")) &&
+    (!q || [f.text, f.name, f.phone, f.email].join(" ").toLowerCase().includes(q)));
+  $("fb_rows").innerHTML = list.map(f => {
+    const ph = digits(f.phone), seen = f.status === "seen";
+    return `<tr style="${seen ? "opacity:.65" : "background:#f3fbf3"}"><td style="white-space:nowrap">${esc(fbTime(f.createdAt))}<br><span class="muted">v${esc(f.appVersion || "")}</span></td>
+      <td>${esc(FB_KIND[f.kind] || f.kind)}<br><span class="muted">${esc(FB_BOX[f.box] || "")}</span></td>
+      <td dir="auto" style="min-width:220px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7">${esc(f.text)}</td>
+      <td>${esc(f.name || "—")}<br><span class="muted">${esc(name(DISTRICTS, f.districtId)[2] || "")}</span></td>
+      <td style="white-space:nowrap">${ph ? `<a href="tel:${ph}">📞 ${esc(f.phone)}</a><br><a href="https://wa.me/${waNum(f.phone)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : `<span class="muted">number nahi diya</span>`}
+        ${f.email ? `<br><span class="muted">${esc(f.email)}</span>` : ""}</td>
+      <td style="white-space:nowrap"><button class="btn sec sm" data-fbseen="${esc(f.id)}">${seen ? "Naya karein" : "✔ Dekh liya"}</button>
+        <button class="btn red sm" data-fbdel="${esc(f.id)}">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">Abhi koi paigham nahi.</td></tr>`;
+}
+$("fb_boxes").onclick = (e) => { const b = e.target.closest("[data-fbox]"); if (b) { feedBox = b.dataset.fbox; renderFeed(); } };
+["fb_kind", "fb_state", "fb_q"].forEach(id => $(id).addEventListener("input", renderFeed));
+$("fb_rows").onclick = async (e) => {
+  const t = e.target, f = feeds.find(x => x.id === (t.dataset.fbseen || t.dataset.fbdel)); if (!f) return;
+  try {
+    if (t.dataset.fbseen) { const s = f.status === "seen" ? "new" : "seen"; await updateDoc(doc(db, "feedback", f.id), { status: s }); f.status = s; renderFeed(); }
+    else if (confirm("Ye paigham delete kar dein?")) { await deleteDoc(doc(db, "feedback", f.id)); feeds = feeds.filter(x => x !== f); renderFeed(); flash("Paigham delete ho gaya ✅"); }
   } catch (err) { flash("Error: " + err.message, false); }
 };
 
