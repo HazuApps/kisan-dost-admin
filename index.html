@@ -455,6 +455,7 @@
         <p class="muted">Aisi photo daalein jis ki bimari aap ko <b>pehle se maloom</b> ho, phir dekhein kaunsa AI sahi batata hai. Ye sirf aap ke liye hai, kisan ko nazar nahi aata.</p>
         <div class="grid">
           <div><label>Fasal</label><select id="dt_crop"></select></div>
+          <div id="dt_otherBox" class="hide"><label>Fasal / paude ka naam</label><input id="dt_other" maxlength="50" placeholder="e.g. mirch, aam, kinnow, khira"></div>
           <div><label>Jawab ki zaban</label><select id="dt_lang"><option value="ur">Urdu</option><option value="en">English</option></select></div>
           <div class="full"><label>Asal bimari (aap ko maloom hai)</label><input id="dt_real" placeholder="e.g. aalu ka pichhla jhulsao"></div>
           <div class="full"><label>Photo *</label><input id="dt_img" type="file" accept="image/*"></div>
@@ -929,7 +930,8 @@ $("yv_rows").onclick = async (ev) => {
 const DOCS = { gemma: "Cloudflare: Gemma", qwen: "Cloudflare: Qwen", plantnet: "Pl@ntNet" };
 let dtImg = "", dtScore = {};
 try { dtScore = JSON.parse(localStorage.getItem("kd_doc_score") || "{}"); } catch {}
-fill("dt_crop", HOME_CROPS);
+fill("dt_crop", [...HOME_CROPS, ["other", "دوسری فصل", "Other"]]);
+$("dt_crop").onchange = () => $("dt_otherBox").classList.toggle("hide", $("dt_crop").value !== "other");
 function showScore() {
   $("dt_score").innerHTML = `<div class="tablewrap"><table><thead><tr><th>AI</th><th>Sahi</th><th>Ghalat</th></tr></thead><tbody>${Object.keys(DOCS).map(k => `<tr><td>${DOCS[k]}</td><td>${(dtScore[k] || [0, 0])[0]}</td><td>${(dtScore[k] || [0, 0])[1]}</td></tr>`).join("")}</tbody></table></div>`;
 }
@@ -964,11 +966,13 @@ $("dt_go").onclick = async () => {
   const base = $("c_ai").value.trim().replace(/\/+$/, "");
   if (!base) return flash("Settings mein AI server ka address nahi hai.", false);
   if (!dtImg) return flash("Pehle photo chunein.", false);
+  const other = $("dt_crop").value === "other";
+  if (other && !$("dt_other").value.trim()) return flash("Fasal ya paude ka naam likhein.", false);
   const btn = $("dt_go"); btn.disabled = true; $("dt_info").textContent = "Pooch raha hai, 1 minute tak lag sakta hai...";
   const real = $("dt_real").value.trim();
   $("dt_out").className = ""; $("dt_out").innerHTML = (real ? `<p><b>Asal bimari:</b> ${esc(real)}</p>` : "") + Object.keys(DOCS).map(k => `<div style="border-top:1px solid var(--line);padding:12px 0"><h3 style="margin:0 0 6px">${DOCS[k]}</h3><div id="dt_${k}" class="${$("dt_lang").value === "ur" && k !== "plantnet" ? "urdu" : ""}" dir="auto">...</div></div>`).join("");
   try {
-    const token = await auth.currentUser.getIdToken(), crop = name(CROPS, $("dt_crop").value)[2], lang = $("dt_lang").value, image = dtImg.split(",")[1];
+    const token = await auth.currentUser.getIdToken(), crop = other ? $("dt_other").value.trim() : name(CROPS, $("dt_crop").value)[2], lang = $("dt_lang").value, image = dtImg.split(",")[1];
     await Promise.all(Object.keys(DOCS).map(async (k) => {
       let r;
       try { const x = await fetch(base + "/doctor-test", { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ who: k, image, crop, lang }) }); r = await x.json(); }
