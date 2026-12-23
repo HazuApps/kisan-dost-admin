@@ -72,6 +72,7 @@
       <button data-tab="mandi" class="on">💰 Mandi Rates / منڈی ریٹ</button>
       <button data-tab="ann">📢 Announcements / اعلانات</button>
       <button data-tab="guides">📘 Guides / گائیڈز</button>
+      <button data-tab="yt">▶️ YouTube</button>
       <button data-tab="inputs">🧪 Khaad/Dawai Rates</button>
       <button data-tab="shops">🏪 Dukanen / Suppliers</button>
       <button data-tab="reqs">📝 Dukan darkhwastein <span id="reqCount" class="pill" style="display:none"></span></button>
@@ -85,6 +86,7 @@
       <button data-tab="vets">🩺 Vets <span id="vetCount" class="pill" style="display:none"></span></button>
       <button data-tab="reviews">⭐ Reviews</button>
       <button data-tab="feed">💬 Feedback <span id="feedCount" class="pill" style="display:none"></span></button>
+      <button data-tab="doc">🩺 Crop Doctor test</button>
       <button data-tab="cfg">⚙️ Settings</button>
     </div>
     <div id="stats" class="grid" style="margin-bottom:14px"></div>
@@ -311,6 +313,18 @@
       <div class="card"><h2>App mein brokers</h2>
         <div class="tablewrap"><table><thead><tr><th>Naam / Firm</th><th>Mandi / Zila</th><th>Aaj ke rate</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="br_rows"></tbody></table></div>
       </div>
+      <div id="bp_card" class="card hide" style="border:2px solid var(--g, #2e7d32)"><h2>Promotion: <span id="bp_name"></span></h2>
+        <p class="muted">Naam, mandi aur phone khud aa gaye. App mein is card par dabane se broker ka poora safha khulta hai.</p>
+        <div class="grid">
+          <div class="full"><label>Heading *</label><input id="bp_title" maxlength="60"></div>
+          <div class="full"><label>Chhota text</label><input id="bp_body" maxlength="120"></div>
+          <div class="full"><label>Tasveer (marzi hai; lambi 2:1 behtar). Khali = baghair tasveer</label><input id="bp_img" type="file" accept="image/*">
+            <img id="bp_prev" alt="" style="display:none;max-width:100%;max-height:180px;border-radius:12px;margin-top:8px"></div>
+          <div><label>Kab se</label><input id="bp_start" type="date"></div>
+          <div><label>Kab tak (khali = hamesha)</label><input id="bp_end" type="date"></div>
+        </div>
+        <div class="row"><button id="bp_save" class="btn">Promotion shuru karein</button> <button id="bp_cancel" class="btn sec">Cancel</button></div>
+      </div>
       <div class="card"><h2>⚠️ Shikayatein</h2>
         <div class="tablewrap"><table><thead><tr><th>Date</th><th>Broker</th><th>Shikayat</th><th></th></tr></thead><tbody id="br_rep"></tbody></table></div>
       </div>
@@ -411,17 +425,47 @@
         <div class="grid"><div><label>Pehli fasal</label><select id="hs_1"></select></div><div><label>Doosri fasal</label><select id="hs_2"></select></div></div>
         <div class="row"><button id="hs_save" class="btn">Faslein save karein</button></div>
       </div>
-      <div class="card"><h2>▶️ Home: Farming Guide ki videos</h2>
-        <p class="muted">Ye videos Home ki "Farming Guide" slide mein chalti hain: 2 video, phir 1 likhi hui guide. Dabane par YouTube khulta hai. Guides ke apne video link khud shamil ho jate hain, unhein yahan dobara na likhein. Link khali karne se video hat jati hai.</p>
-        <div id="hv_rows"></div>
-        <div class="row"><button id="hv_save" class="btn">Videos save karein</button></div>
-      </div>
       <div class="card"><h2>🖼️ App ka logo</h2>
         <p class="muted">Ye logo app ke <b>andar</b> badalta hai: khulne wali screen, pehli dafa wali screen aur "App ke baare mein". Phone ki screen wala chhota icon yahan se nahi badal sakta (Android ki pabandi), us ke liye naya APK chahiye.</p>
         <div class="grid"><div class="full"><label>Chokor (square) tasveer chunein</label><input id="lg_file" type="file" accept="image/*"></div></div>
         <div class="row"><img id="lg_prev" alt="" style="width:110px;height:110px;border-radius:24px;border:1px solid var(--line);object-fit:cover;display:none"><span id="lg_info" class="muted"></span></div>
         <div class="row"><button id="lg_save" class="btn">Ye logo lagayen</button> <button id="lg_reset" class="btn sec">App ka apna logo wapis</button></div>
       </div>
+    </section>
+
+    <!-- YOUTUBE (config/app.homeVideos) -->
+    <section id="tab-yt" class="hide">
+      <div class="card"><h2 id="yv_title">▶️ Nayi video lagayen</h2>
+        <div class="grid">
+          <div class="full"><label>YouTube video ka link *</label><input id="yv_link" placeholder="https://www.youtube.com/watch?v=..."></div>
+          <div class="full"><label>Naam (Urdu)</label><input id="yv_ur" class="urdu" maxlength="80"></div>
+          <div class="full"><label>Naam (English)</label><input id="yv_en" maxlength="80"></div>
+        </div>
+        <div class="row"><button id="yv_save" class="btn">Video add karein</button> <button id="yv_cancel" class="btn sec hide">Cancel edit</button></div>
+      </div>
+      <div class="card"><h2>Meri videos (<span id="yv_n">0</span>)</h2>
+        <p class="muted"><b>Farming Guide slide mein:</b> Home par neeche ki slide (2 video, phir 1 likhi hui guide; sab se nayi 8 videos). <b>Promotion ki jagah:</b> Home par rates ke neeche bari tasveer, "New video on YouTube" likha aata hai (sab se nayi 3). Dono band hon to video sirf Farming Guide ki poori list mein nazar aati hai.</p>
+        <div id="yv_rows"></div>
+      </div>
+    </section>
+
+    <!-- CROP DOCTOR TEST (worker /doctor-test) -->
+    <section id="tab-doc" class="hide">
+      <div class="card"><h2>🩺 Crop Doctor test</h2>
+        <p class="muted">Aisi photo daalein jis ki bimari aap ko <b>pehle se maloom</b> ho, phir dekhein kaunsa AI sahi batata hai. Ye sirf aap ke liye hai, kisan ko nazar nahi aata.</p>
+        <div class="grid">
+          <div><label>Fasal</label><select id="dt_crop"></select></div>
+          <div><label>Jawab ki zaban</label><select id="dt_lang"><option value="ur">Urdu</option><option value="en">English</option></select></div>
+          <div class="full"><label>Asal bimari (aap ko maloom hai)</label><input id="dt_real" placeholder="e.g. aalu ka pichhla jhulsao"></div>
+          <div class="full"><label>Photo *</label><input id="dt_img" type="file" accept="image/*"></div>
+        </div>
+        <img id="dt_prev" alt="" style="display:none;max-width:260px;max-height:260px;border-radius:12px;margin-top:10px">
+        <div class="row"><button id="dt_go" class="btn">Teeno se poochein</button> <span id="dt_info" class="muted"></span></div>
+      </div>
+      <div class="card"><h2>Jawab</h2><div id="dt_out" class="muted">Abhi koi test nahi hua.</div></div>
+      <div class="card"><h2>Hisaab</h2>
+        <p class="muted">Har jawab ke neeche "Sahi" ya "Ghalat" dabayein. Aakhir mein isi hisaab se faisla hoga. (Isi browser mein mehfooz rehta hai.)</p>
+        <div id="dt_score"></div></div>
     </section>
 
     <!-- PROMOTIONS -->
@@ -506,7 +550,7 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos(); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadBrokers(); loadVets(); loadReviews(); loadFeed(); loadCfg(); loadPrem(); loadLogo(); }
+  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos().catch(() => {}).then(loadBrokers); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadVets(); loadReviews(); loadFeed(); loadCfg(); loadPrem(); loadLogo(); }
 });
 
 // ---------- tabs ----------
@@ -842,27 +886,111 @@ $("hs_save").onclick = async () => {
   try { await setDoc(doc(db, "config", "app"), { seasonCrops: v }, { merge: true }); flash(v ? "Faslein save ho gayi ✅" : "Ab app mahine ke hisab se faslein chunegi ✅"); loadCfg(); }
   catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
-$("hv_rows").innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<div class="grid" style="margin-bottom:12px"><div class="full"><label>Video ${n} ka link</label><input placeholder="https://www.youtube.com/watch?v=..."></div>
-  <div><label>Naam (Urdu)</label><input class="urdu" maxlength="70"></div><div><label>Naam (English)</label><input maxlength="70"></div></div>`).join("");
 const isVideoLink = (u) => /^https?:\/\/((www\.|m\.)?youtube\.com\/(watch\?\S*v=|shorts\/|live\/|embed\/)|youtu\.be\/)[\w-]{11}/.test(u);
-$("hv_save").onclick = async () => {
-  const out = [];
-  for (const [i, r] of [...document.querySelectorAll("#hv_rows .grid")].entries()) {
-    const [u, t, e] = [...r.querySelectorAll("input")].map(x => x.value.trim());
-    if (!u) continue;
-    if (!isVideoLink(u)) return flash(`Video ${i + 1}: YouTube video ka sahi link daalein (channel ka link nahi).`, false);
-    if (!t && !e) return flash(`Video ${i + 1}: naam likhein (Urdu ya English).`, false);
-    out.push({ u, t, e });
-  }
-  try { await setDoc(doc(db, "config", "app"), { homeVideos: JSON.stringify(out) }, { merge: true }); flash("Videos save ho gayi ✅"); loadCfg(); }
-  catch (err) { flash("Save nahi hui: " + err.message, false); }
+// Videos: one list in config/app.homeVideos, newest first. { u: link, t: Urdu, e: English, g: guide slide, p: promotion place }
+let videos = [], editVideo = -1;
+const videoId = (u) => (String(u).match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/) || [])[1] || "";
+function showVideos() {
+  $("yv_n").textContent = videos.length;
+  $("yv_rows").innerHTML = videos.map((v, i) => `<div style="display:flex;gap:14px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)">
+    <a href="https://www.youtube.com/watch?v=${esc(videoId(v.u))}" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/${esc(videoId(v.u))}/mqdefault.jpg" alt="" style="width:176px;height:99px;object-fit:cover;border-radius:10px;background:#dfe8db"></a>
+    <div style="flex:1;min-width:200px"><b>${esc(v.t || v.e)}</b>${v.t && v.e ? `<br><span class="muted">${esc(v.e)}</span>` : ""}
+      <label style="display:block;margin-top:8px"><input type="checkbox" style="width:auto" data-vg="${i}" ${v.g !== 0 ? "checked" : ""}> Farming Guide slide mein</label>
+      <label style="display:block;margin-top:4px"><input type="checkbox" style="width:auto" data-vp="${i}" ${v.p === 1 ? "checked" : ""}> Promotion ki jagah</label></div>
+    <div style="white-space:nowrap"><button class="btn sec sm" data-ve="${i}">Edit</button> <button class="btn red sm" data-vd="${i}">Delete</button></div></div>`).join("")
+    || `<p class="muted">Abhi koi video nahi. Upar link daal kar add karein.</p>`;
+}
+function resetVideo() { editVideo = -1; ["yv_link", "yv_ur", "yv_en"].forEach(i => $(i).value = ""); $("yv_title").textContent = "▶️ Nayi video lagayen"; $("yv_save").textContent = "Video add karein"; $("yv_cancel").classList.add("hide"); }
+// Saves the new list; the screen changes only when it really was saved.
+async function saveVideos(list, msg) {
+  try { await setDoc(doc(db, "config", "app"), { homeVideos: JSON.stringify(list) }, { merge: true }); videos = list; showVideos(); flash(msg); return true; }
+  catch (err) { showVideos(); flash("Save nahi hui: " + err.message, false); return false; }
+}
+$("yv_cancel").onclick = resetVideo;
+$("yv_save").onclick = async () => {
+  const u = $("yv_link").value.trim(), t = $("yv_ur").value.trim(), e = $("yv_en").value.trim();
+  if (!isVideoLink(u) || !videoId(u)) return flash("YouTube video ka sahi link daalein (channel ka link nahi).", false);
+  if (!t && !e) return flash("Video ka naam likhein (Urdu ya English).", false);
+  if (videos.some((v, i) => i !== editVideo && videoId(v.u) === videoId(u))) return flash("Ye video pehle se list mein hai.", false);
+  const list = videos.map(v => ({ ...v }));
+  if (editVideo >= 0) list[editVideo] = { ...list[editVideo], u, t, e }; else list.unshift({ u, t, e, g: 1, p: 0 });
+  if (await saveVideos(list, "Video save ho gayi ✅")) resetVideo();
 };
+$("yv_rows").onclick = async (ev) => {
+  const d = ev.target.dataset, list = videos.map(v => ({ ...v }));
+  if (d.vg !== undefined) { list[d.vg].g = ev.target.checked ? 1 : 0; await saveVideos(list, "Save ho gaya ✅"); }
+  else if (d.vp !== undefined) { list[d.vp].p = ev.target.checked ? 1 : 0; await saveVideos(list, ev.target.checked ? "Ab ye video promotion ki jagah chalegi ✅" : "Promotion ki jagah se hat gayi ✅"); }
+  else if (d.ve !== undefined) { const v = videos[d.ve]; editVideo = +d.ve; $("yv_link").value = v.u; $("yv_ur").value = v.t || ""; $("yv_en").value = v.e || "";
+    $("yv_title").textContent = "Video badlein"; $("yv_save").textContent = "Save"; $("yv_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else if (d.vd !== undefined && confirm("Ye video app se hata dein? (YouTube par rahegi)")) { list.splice(+d.vd, 1); if (await saveVideos(list, "Video hat gayi")) resetVideo(); }
+};
+
+// ---------- Crop Doctor test ----------
+const DOCS = { gemma: "Cloudflare: Gemma", qwen: "Cloudflare: Qwen", plantnet: "Pl@ntNet" };
+let dtImg = "", dtScore = {};
+try { dtScore = JSON.parse(localStorage.getItem("kd_doc_score") || "{}"); } catch {}
+fill("dt_crop", HOME_CROPS);
+function showScore() {
+  $("dt_score").innerHTML = `<div class="tablewrap"><table><thead><tr><th>AI</th><th>Sahi</th><th>Ghalat</th></tr></thead><tbody>${Object.keys(DOCS).map(k => `<tr><td>${DOCS[k]}</td><td>${(dtScore[k] || [0, 0])[0]}</td><td>${(dtScore[k] || [0, 0])[1]}</td></tr>`).join("")}</tbody></table></div>`;
+}
+showScore();
+// Same size as the app sends: longest side 1024, JPEG.
+function leafPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); resolve(c.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => reject(new Error("Tasveer khul nahi saki")); img.src = URL.createObjectURL(file);
+  });
+}
+$("dt_img").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { dtImg = await leafPhoto(f); $("dt_prev").src = dtImg; $("dt_prev").style.display = ""; } catch (err) { flash(err.message, false); }
+};
+const dtList = (h, a) => Array.isArray(a) && a.filter(Boolean).length ? `<p><b>${h}:</b> ${a.filter(Boolean).map(esc).join("، ")}</p>` : "";
+function dtAnswer(k, r) {
+  if (!r.ok) return `<p style="color:#b3261e">Jawab nahi mila: ${esc(r.error || "")}</p>`;
+  const a = r.answer || {};
+  const body = k === "plantnet"
+    ? ((a.results || []).map(x => `<p><b>${esc(x.name)}</b> – ${Math.round(x.score * 100)}%</p>`).join("") || "<p>Kuch nahi pehchana.</p>") + (a.left != null ? `<p class="muted">Aaj ${esc(a.left)} photo baqi</p>` : "")
+    : `<p style="font-size:18px"><b>${a.is_plant === false ? "Paudha nahi pehchana" : a.healthy ? "Sehatmand" : esc(a.problem)}</b> <span class="pill">${esc(a.confidence || "")}</span></p>
+       ${dtList("Nishaniyan", a.signs)}${a.cause ? `<p><b>Wajah:</b> ${esc(a.cause)}</p>` : ""}${dtList("Desi ilaaj", a.organic)}${dtList("Dawai", a.chemical)}${dtList("Bachao", a.prevention)}${a.note ? `<p class="muted">${esc(a.note)}</p>` : ""}`;
+  return body + `<div class="row"><button class="btn sm" data-ok="${k}">Sahi</button> <button class="btn red sm" data-no="${k}">Ghalat</button> <span class="muted">${(r.ms / 1000).toFixed(1)} second</span></div>`;
+}
+$("dt_go").onclick = async () => {
+  const base = $("c_ai").value.trim().replace(/\/+$/, "");
+  if (!base) return flash("Settings mein AI server ka address nahi hai.", false);
+  if (!dtImg) return flash("Pehle photo chunein.", false);
+  const btn = $("dt_go"); btn.disabled = true; $("dt_info").textContent = "Pooch raha hai, 1 minute tak lag sakta hai...";
+  const real = $("dt_real").value.trim();
+  $("dt_out").className = ""; $("dt_out").innerHTML = (real ? `<p><b>Asal bimari:</b> ${esc(real)}</p>` : "") + Object.keys(DOCS).map(k => `<div style="border-top:1px solid var(--line);padding:12px 0"><h3 style="margin:0 0 6px">${DOCS[k]}</h3><div id="dt_${k}" class="${$("dt_lang").value === "ur" && k !== "plantnet" ? "urdu" : ""}" dir="auto">...</div></div>`).join("");
+  try {
+    const token = await auth.currentUser.getIdToken(), crop = name(CROPS, $("dt_crop").value)[2], lang = $("dt_lang").value, image = dtImg.split(",")[1];
+    await Promise.all(Object.keys(DOCS).map(async (k) => {
+      let r;
+      try { const x = await fetch(base + "/doctor-test", { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ who: k, image, crop, lang }) }); r = await x.json(); }
+      catch { r = { ok: false, error: "Server tak nahi pahuncha. Naya worker.js deploy kiya?" }; }
+      $("dt_" + k).innerHTML = dtAnswer(k, r);
+    }));
+  } catch (err) { flash("Error: " + err.message, false); }
+  btn.disabled = false; $("dt_info").textContent = "";
+};
+$("dt_out").onclick = (e) => {
+  const k = e.target.dataset.ok || e.target.dataset.no; if (!k) return;
+  const v = dtScore[k] || [0, 0]; v[e.target.dataset.ok ? 0 : 1]++; dtScore[k] = v;
+  try { localStorage.setItem("kd_doc_score", JSON.stringify(dtScore)); } catch {}
+  e.target.parentElement.querySelectorAll("button").forEach(x => x.disabled = true); showScore();
+};
+
 async function loadCfg() {
   const snap = await getDocs(collection(db, "config"));
   const c = (snap.docs.find(d => d.id === "app") || { data: () => ({}) }).data();
   const sc = String(c.seasonCrops || "").split(","); $("hs_1").value = sc[0] || ""; $("hs_2").value = sc[1] || "";
-  let hv = []; try { hv = JSON.parse(c.homeVideos || "[]"); } catch {}
-  document.querySelectorAll("#hv_rows .grid").forEach((r, i) => { const v = hv[i] || {}, f = r.querySelectorAll("input"); f[0].value = v.u || ""; f[1].value = v.t || ""; f[2].value = v.e || ""; });
+  try { videos = JSON.parse(c.homeVideos || "[]"); } catch { videos = []; }
+  showVideos();
   $("c_yt").value = c.youtubeChannel || ""; $("c_ai").value = c.aiUrl || ""; $("c_aig").value = c.aiGoogleUrl || ""; $("c_link").value = c.appLink || "";
 }
 $("c_save").onclick = async () => {
@@ -1300,7 +1428,8 @@ async function loadBrokers() {
     <td><span class="pill ${b.active === false ? "off" : ""}">${b.active === false ? "Chhupa" : "Active"}</span>
       ${(repBy[b.id]?.size || 0) >= 3 ? `<br><span class="pill off" title="3+ logon ki shikayat: app mein khud chhup gaya">🙈 ${repBy[b.id].size} shikayatein – app mein chhupa</span>` : (repBy[b.id]?.size ? `<br><span class="muted">⚠️ ${repBy[b.id].size} shikayat</span>` : "")}
       ${b.hasWhatsapp === false ? `<br><span class="muted">WhatsApp: Nahi</span>` : ""}${b.openFrom ? `<br><span class="muted">🕘 ${esc(b.openFrom)}–${esc(b.openTo || "")}</span>` : ""}</td>
-    <td style="white-space:nowrap"><button class="btn sec sm" data-brver="${b.id}">${b.verified ? "Tick hatayen" : "✔ Verified"}</button>
+    <td><button class="btn sm" data-brpro="${b.id}" ${brokerPromo(b.id) ? "disabled" : ""}>${brokerPromo(b.id) ? "📣 Promotion chal rahi hai" : "📣 Promotion mein lagayen"}</button>
+      <button class="btn sec sm" data-brver="${b.id}">${b.verified ? "Tick hatayen" : "✔ Verified"}</button>
       <button class="btn sec sm" data-brtog="${b.id}">${b.active === false ? "Dikhayen" : "Chhupayen"}</button>
       <button class="btn red sm" data-brdel="${b.id}">Delete</button></td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">Abhi koi broker nahi.</td></tr>`;
@@ -1328,7 +1457,34 @@ $("br_rq").onclick = async (e) => {
     try { await deleteDoc(doc(db, "broker_requests", t.dataset.brno)); loadBrokers(); } catch (err) { flash("Error: " + err.message, false); }
   }
 };
+// A broker's running or coming promotion (promotions are loaded before the brokers).
+function brokerPromo(uid) { const d = today(); return promos.find(p => p.brokerUid === uid && p.active !== false && (!p.endDate || p.endDate >= d)); }
+let bpBroker = null, bpImg = "";
+function bpClose() { bpBroker = null; bpImg = ""; $("bp_card").classList.add("hide"); $("bp_img").value = ""; $("bp_prev").style.display = "none"; }
+function bpOpen(b) {
+  bpClose(); bpBroker = b;
+  $("bp_name").textContent = b.firm || b.name; $("bp_title").value = b.firm || b.name;
+  $("bp_body").value = ["Broker", b.mandi ? (/mandi|منڈی/i.test(b.mandi) ? b.mandi : b.mandi + " mandi") : ""].filter(Boolean).join(", ");
+  $("bp_start").value = today(); $("bp_end").value = new Date(Date.now() + 7 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  $("bp_card").classList.remove("hide"); $("bp_card").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+$("bp_cancel").onclick = bpClose;
+$("bp_img").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { bpImg = await shrinkImage(f); $("bp_prev").src = bpImg; $("bp_prev").style.display = ""; } catch (err) { flash(err.message, false); }
+};
+$("bp_save").onclick = async () => {
+  const b = bpBroker, title = $("bp_title").value.trim(), st = $("bp_start").value, en = $("bp_end").value;
+  if (!b) return; if (!title) return flash("Heading lazmi hai.", false);
+  if (st && en && en < st) return flash("Kab tak ki date kab se se pehle nahi ho sakti.", false);
+  try {
+    await addDoc(collection(db, "promotions"), { title, body: $("bp_body").value.trim(), phone: b.phone || "", whatsapp: b.hasWhatsapp === false ? "" : (b.whatsapp || ""),
+      startDate: st, endDate: en, order: 1, active: true, image: bpImg, brokerUid: b.id, updatedAt: new Date().toISOString() });
+    bpClose(); flash("Promotion lag gayi ✅ (Promotions wale button mein badal ya hata sakte hain)"); await loadPromos(); loadBrokers();
+  } catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
 $("br_rows").onclick = async (e) => {
+  const pro = brokers.find(x => x.id === e.target.dataset.brpro); if (pro) return bpOpen(pro);
   const t = e.target, b = brokers.find(x => x.id === (t.dataset.brver || t.dataset.brtog || t.dataset.brdel)); if (!b) return;
   try {
     if (t.dataset.brver) await updateDoc(doc(db, "brokers", b.id), { verified: !b.verified });
@@ -1597,7 +1753,7 @@ $("p_save").onclick = async () => {
   if (st && en && en < st) return flash("Khatam ki date shuru se pehle nahi ho sakti.", false);
   const data = { title, body: $("p_body").value.trim(), phone: $("p_phone").value.trim(), whatsapp: $("p_wa").value.trim(),
     startDate: st, endDate: en, order: parseInt($("p_order").value, 10) || 0, active: $("p_active").checked,
-    image: promoImg, updatedAt: new Date().toISOString() };
+    image: promoImg, brokerUid: (promos.find(x => x.id === editPromo) || {}).brokerUid || "", updatedAt: new Date().toISOString() };
   try {
     if (editPromo) await setDoc(doc(db, "promotions", editPromo), data); else await addDoc(collection(db, "promotions"), data);
     flash("Promotion save ho gayi ✅"); resetPromo(); loadPromos();
