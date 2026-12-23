@@ -12,11 +12,32 @@
   header { background:linear-gradient(135deg,#388E3C,var(--gd)); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; }
   header h1 { font-size:20px; margin:0; flex:1; }
   header small { opacity:.85; }
-  .wrap { max-width:1100px; margin:0 auto; padding:18px; }
+  .wrap { padding:0; }
   .card { background:#fff; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
-  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
-  .tabs button { border:1px solid var(--line); background:#fff; padding:10px 18px; border-radius:30px; font-size:15px; cursor:pointer; }
-  .tabs button.on { background:var(--g); color:#fff; border-color:var(--g); }
+  #app { display:flex; align-items:stretch; min-height:calc(100vh - 57px); }
+  main { flex:1; min-width:0; padding:22px 24px 90px; max-width:1180px; }
+  #pageTitle { font-size:23px; margin:0 0 16px; }
+  .tabs { width:236px; flex:none; background:var(--gd); padding:10px 12px 30px; }
+  .tabs .grp { color:#A9CBAC; font-size:12.5px; font-weight:600; margin:16px 0 4px 12px; }
+  .tabs button { display:flex; align-items:center; gap:11px; width:100%; border:0; background:none; color:#fff; padding:9px 12px; border-radius:10px; font-size:15px; font-family:inherit; text-align:left; cursor:pointer; }
+  .tabs button svg { width:19px; height:19px; flex:none; }
+  .tabs button span:nth-of-type(1) { flex:1; }
+  .tabs button:hover { background:#ffffff14; }
+  .tabs button.on { background:#ffffff2b; font-weight:600; }
+  .tabs .pill { background:#F9A825; color:#3b2600; font-weight:700; padding:1px 8px; }
+  #menuBtn { display:none; background:none; border:0; color:#fff; font-size:25px; line-height:1; cursor:pointer; padding:0 4px; }
+  @media (max-width:860px) {
+    #who, header small { display:none; } header { padding:12px 14px; }
+    #menuBtn { display:block; } #app { display:block; } main { padding:16px 14px 90px; overflow-x:hidden; }
+    .tabs { display:none; width:auto; } .tabs.open { display:block; }
+  }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px; }
+  .chips button { border:1px solid #c9d4c4; background:#fff; border-radius:20px; padding:8px 15px; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; }
+  .chips button.on { background:var(--g); border-color:var(--g); color:#fff; }
+  .todo { background:#fff; border:2px solid #F9A825; border-radius:14px; padding:14px; text-align:left; font-family:inherit; cursor:pointer; }
+  .todo b { display:block; font-size:26px; color:var(--gd); } .todo span { font-size:14px; color:var(--mut); }
+  .now { display:flex; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .now b { flex:1; min-width:180px; font-weight:600; }
   label { display:block; font-size:13px; color:var(--mut); margin:0 0 4px; }
   input, select, textarea { width:100%; padding:10px 12px; border:1px solid #c9d4c4; border-radius:10px; font-size:15px; font-family:inherit; background:#fff; }
   textarea { min-height:120px; resize:vertical; }
@@ -34,8 +55,12 @@
   .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; background:#E8F5E9; color:var(--gd); }
   .pill.off { background:#eee; color:#777; }
   .msg { padding:10px 14px; border-radius:10px; margin:10px 0; display:none; }
-  .msg.ok { background:#E8F5E9; color:var(--gd); display:block; }
   .msg.err { background:#FFEBEE; color:var(--red); display:block; }
+  /* "Saved" message: always in sight, no scrolling */
+  #msg { position:fixed; left:50%; bottom:22px; transform:translate(-50%,140%); max-width:min(620px,calc(100vw - 24px)); background:var(--gd); color:#fff; padding:14px 22px; border-radius:14px; font-size:16.5px; font-weight:600; box-shadow:0 6px 22px #0006; transition:transform .25s; z-index:50; visibility:hidden; }
+  #msg.show { transform:translate(-50%,0); visibility:visible; }
+  #msg.err { background:#B3261E; }
+  .btn.saved { background:#1B5E20 !important; color:#fff !important; }
   #login { max-width:380px; margin:60px auto; }
   .hide { display:none !important; }
   h2 { margin:0 0 12px; font-size:18px; }
@@ -48,7 +73,8 @@
 </head>
 <body>
 <header>
-  <h1>🌾 Kisan Dost – Admin Dashboard <small>Developed by HaZu</small></h1>
+  <button id="menuBtn" aria-label="Menu">☰</button>
+  <h1>Kisan Dost Dashboard <small>Developed by HaZu</small></h1>
   <span id="who" class="hide"></span>
   <button id="logout" class="btn sec sm hide" style="background:#fff">Logout</button>
 </header>
@@ -68,32 +94,46 @@
 
   <!-- APP -->
   <div id="app" class="hide">
-    <div class="tabs">
-      <button data-tab="mandi" class="on">💰 Mandi Rates / منڈی ریٹ</button>
-      <button data-tab="ann">📢 Announcements / اعلانات</button>
-      <button data-tab="guides">📘 Guides / گائیڈز</button>
-      <button data-tab="yt">▶️ YouTube</button>
-      <button data-tab="inputs">🧪 Khaad/Dawai Rates</button>
-      <button data-tab="shops">🏪 Dukanen / Suppliers</button>
-      <button data-tab="reqs">📝 Dukan darkhwastein <span id="reqCount" class="pill" style="display:none"></span></button>
-      <button data-tab="promo">🖼️ Promotions / Ishtihar</button>
-      <button data-tab="tick">📢 Chalti line</button>
-      <button data-tab="badge">✔️ Badge <span id="badgeCount" class="pill" style="display:none"></span></button>
-      <button data-tab="users">👥 Users</button>
-      <button data-tab="prem">⭐ Premium</button>
-      <button data-tab="team">🧑‍💼 Team <span id="teamCount" class="pill" style="display:none"></span></button>
-      <button data-tab="brokers">🤝 Brokers <span id="brokerCount" class="pill" style="display:none"></span></button>
-      <button data-tab="vets">🩺 Vets <span id="vetCount" class="pill" style="display:none"></span></button>
-      <button data-tab="reviews">⭐ Reviews</button>
-      <button data-tab="feed">💬 Feedback <span id="feedCount" class="pill" style="display:none"></span></button>
-      <button data-tab="doc">🩺 Crop Doctor test</button>
-      <button data-tab="cfg">⚙️ Settings</button>
-    </div>
-    <div id="stats" class="grid" style="margin-bottom:14px"></div>
-    <div id="msg" class="msg"></div>
+    <nav class="tabs" id="menu">
+      <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /></svg><span>Aaj ka kaam</span></button>
+      <div class="grp">Rates</div>
+      <button data-tab="mandi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></svg><span>Mandi rates</span></button>
+      <button data-tab="inputs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M9 3l6 0" /><path d="M10 9l4 0" /><path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6" /></svg><span>Khaad / dawai rates</span></button>
+      <div class="grp">App ka Home</div>
+      <button data-tab="season"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M2 9a10 10 0 1 0 20 0" /><path d="M12 19a10 10 0 0 1 10 -10" /><path d="M2 9a10 10 0 0 1 10 10" /><path d="M12 4a9.7 9.7 0 0 1 2.99 7.5" /><path d="M9.01 11.5a9.7 9.7 0 0 1 2.99 -7.5" /></svg><span>Season ki faslein</span></button>
+      <button data-tab="promo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg><span>Promotions</span></button>
+      <button data-tab="yt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M2 8a4 4 0 0 1 4 -4h12a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-12a4 4 0 0 1 -4 -4v-8" /><path d="M10 9l5 3l-5 3l0 -6" /></svg><span>YouTube</span></button>
+      <button data-tab="guides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6l0 13" /><path d="M12 6l0 13" /><path d="M21 6l0 13" /></svg><span>Guides</span></button>
+      <button data-tab="ann"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" /></svg><span>Elaan</span></button>
+      <button data-tab="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 9h8" /><path d="M8 13h6" /><path d="M9 18h-3a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-3l-3 3l-3 -3" /></svg><span>Chalti line</span></button>
+      <div class="grp">Log</div>
+      <button data-tab="brokers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></svg><span>Brokers</span><span id="brokerCount" class="pill" style="display:none"></span></button>
+      <button data-tab="shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304" /><path d="M9 11v-5a3 3 0 0 1 6 0v5" /></svg><span>Dukanen</span></button>
+      <button data-tab="reqs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" /><path d="M9 12l.01 0" /><path d="M13 12l2 0" /><path d="M9 16l.01 0" /><path d="M13 16l2 0" /></svg><span>Dukan darkhwastein</span><span id="reqCount" class="pill" style="display:none"></span></button>
+      <button data-tab="vets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6 4h-1a2 2 0 0 0 -2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0 -2 -2h-1" /><path d="M8 15a6 6 0 1 0 12 0v-3" /><path d="M11 3v2" /><path d="M6 3v2" /><path d="M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /></svg><span>Vets</span><span id="vetCount" class="pill" style="display:none"></span></button>
+      <button data-tab="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg><span>Users</span></button>
+      <button data-tab="prem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245" /></svg><span>Premium</span></button>
+      <button data-tab="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7c.412 .41 .97 .64 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58 .23 1.138 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1" /><path d="M9 12l2 2l4 -4" /></svg><span>Neela tick</span><span id="badgeCount" class="pill" style="display:none"></span></button>
+      <button data-tab="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 6a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3l0 -12" /><path d="M10 13a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M10 6h4" /><path d="M9 18h6" /></svg><span>Team</span><span id="teamCount" class="pill" style="display:none"></span></button>
+      <div class="grp">Raaye</div>
+      <button data-tab="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 9h8" /><path d="M8 13h6" /><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12" /></svg><span>Feedback</span><span id="feedCount" class="pill" style="display:none"></span></button>
+      <button data-tab="reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M17.8 19.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138" /><path d="M6.2 19.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138" /><path d="M12 9.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138" /></svg><span>Reviews</span></button>
+      <div class="grp">Settings</div>
+      <button data-tab="cfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg><span>App settings</span></button>
+      <button data-tab="doc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 12h10" /><path d="M3 7v-2a2 2 0 0 1 2 -2h2" /><path d="M3 17v2a2 2 0 0 0 2 2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M17 21h2a2 2 0 0 0 2 -2v-2" /></svg><span>Crop Doctor test</span></button>
+    </nav>
+    <main>
+    <h1 id="pageTitle">Aaj ka kaam</h1>
+
+    <!-- AAJ KA KAAM -->
+    <section id="tab-home">
+      <div id="hm_todo" class="grid" style="margin-bottom:16px"></div>
+      <div class="card"><h2>App mein abhi kya chal raha hai</h2><div id="hm_now"></div></div>
+    </section>
 
     <!-- MANDI -->
-    <section id="tab-mandi">
+    <section id="tab-mandi" class="hide">
+      <div id="stats" class="grid" style="margin-bottom:14px"></div>
       <div class="card">
         <h2 id="mandiFormTitle">Naya rate / نیا ریٹ</h2>
         <div class="grid">
@@ -308,10 +348,11 @@
     <section id="tab-brokers" class="hide">
       <div class="card"><h2>Aarhti / Beopari ki darkhwastein</h2>
         <p class="muted">Pehle phone kar ke tasdeeq karein. <b>Approve</b> = list mein aa jayega + roz apna rate daal sakega.</p>
-        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Naam / Firm</th><th>Mandi / Zila</th><th>Faslein</th><th>Phone</th><th>Location</th><th></th></tr></thead><tbody id="br_rq"></tbody></table></div>
+        <div class="tablewrap"><table><thead><tr><th>Date</th><th>Naam / Firm</th><th>Kahan</th><th>Faslein</th><th>Phone</th><th>Location</th><th></th></tr></thead><tbody id="br_rq"></tbody></table></div>
       </div>
       <div class="card"><h2>App mein brokers</h2>
-        <div class="tablewrap"><table><thead><tr><th>Naam / Firm</th><th>Mandi / Zila</th><th>Aaj ke rate</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="br_rows"></tbody></table></div>
+        <div id="br_chips" class="chips"></div>
+        <div class="tablewrap"><table><thead><tr><th>Naam / Firm</th><th>Kahan</th><th>Location</th><th>Aaj ke rate</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody id="br_rows"></tbody></table></div>
       </div>
       <div id="bp_card" class="card hide" style="border:2px solid var(--g, #2e7d32)"><h2>Promotion: <span id="bp_name"></span></h2>
         <p class="muted">Naam, mandi aur phone khud aa gaye. App mein is card par dabane se broker ka poora safha khulta hai.</p>
@@ -420,16 +461,20 @@
         <div class="row"><button id="c_save" class="btn">Save</button> <button id="c_test" class="btn sec" type="button">AI server check karein</button></div>
         <div id="c_msg" class="muted" style="margin-top:8px"></div>
       </div>
-      <div class="card"><h2>🌾 Home: is waqt ki 2 faslein</h2>
-        <p class="muted">Home ki rate slide mein yehi 2 faslein chalengi. Dono khali = app mahine ke hisab se khud chunegi.</p>
-        <div class="grid"><div><label>Pehli fasal</label><select id="hs_1"></select></div><div><label>Doosri fasal</label><select id="hs_2"></select></div></div>
-        <div class="row"><button id="hs_save" class="btn">Faslein save karein</button></div>
-      </div>
       <div class="card"><h2>🖼️ App ka logo</h2>
         <p class="muted">Ye logo app ke <b>andar</b> badalta hai: khulne wali screen, pehli dafa wali screen aur "App ke baare mein". Phone ki screen wala chhota icon yahan se nahi badal sakta (Android ki pabandi), us ke liye naya APK chahiye.</p>
         <div class="grid"><div class="full"><label>Chokor (square) tasveer chunein</label><input id="lg_file" type="file" accept="image/*"></div></div>
         <div class="row"><img id="lg_prev" alt="" style="width:110px;height:110px;border-radius:24px;border:1px solid var(--line);object-fit:cover;display:none"><span id="lg_info" class="muted"></span></div>
         <div class="row"><button id="lg_save" class="btn">Ye logo lagayen</button> <button id="lg_reset" class="btn sec">App ka apna logo wapis</button></div>
+      </div>
+    </section>
+
+    <!-- SEASON CROPS -->
+    <section id="tab-season" class="hide">
+      <div class="card"><h2>Is waqt ki 2 faslein</h2>
+        <p class="muted">Home ki rate slide mein ye 2 faslein <b>sab se pehle</b> aati hain, phir baqi faslein. Dono khali = app mahine ke hisab se khud chunegi.</p>
+        <div class="grid"><div><label>Pehli fasal</label><select id="hs_1"></select></div><div><label>Doosri fasal</label><select id="hs_2"></select></div></div>
+        <div class="row"><button id="hs_save" class="btn">Faslein save karein</button></div>
       </div>
     </section>
 
@@ -494,13 +539,15 @@
         <div class="tablewrap"><table><thead><tr><th>Tasveer</th><th>Heading</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody id="p_rows"></tbody></table></div>
       </div>
     </section>
+    </main>
   </div>
 </div>
+<div id="msg" role="status" aria-live="polite"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, doc, deleteDoc, updateDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, doc, deleteDoc, deleteField, updateDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCoKtQ4x7fhg-lVH-RoFxM-dt84p1YebMc",
@@ -534,9 +581,18 @@ fill("m_crop", CROPS); fill("m_district", DISTRICTS, "—"); fill("m_filter", CR
 fill("g_cat", CATS); fill("g_crop", CROPS, "— none —");
 $("m_date").value = today();
 
+// The button pressed last: it shows "Save ho gaya ✓" itself.
+let lastBtn = null;
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button.btn"); if (b) lastBtn = { b, at: Date.now() }; }, true);
 function flash(text, ok = true) {
-  const m = $("msg"); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err");
-  clearTimeout(flash.t); flash.t = setTimeout(() => m.className = "msg", 4000);
+  const m = $("msg"); m.textContent = text; m.className = "show" + (ok ? "" : " err");
+  clearTimeout(flash.t); flash.t = setTimeout(() => m.className = ok ? "" : "err", ok ? 4000 : 8000);
+  if (ok) homeSoon();
+  const l = lastBtn; lastBtn = null;
+  if (!ok || !l || Date.now() - l.at > 30000 || !/save$/i.test(l.b.id) || l.b.dataset.old) return;
+  l.b.dataset.old = "1"; let old = "";
+  setTimeout(() => { old = l.b.textContent; l.b.classList.add("saved"); l.b.textContent = "Save ho gaya ✓"; }, 0); // after the form was cleared
+  setTimeout(() => { l.b.classList.remove("saved"); if (l.b.textContent === "Save ho gaya ✓") l.b.textContent = old; delete l.b.dataset.old; }, 2500);
 }
 
 // ---------- auth ----------
@@ -551,14 +607,45 @@ onAuthStateChanged(auth, (u) => {
   $("login").classList.toggle("hide", !!u); $("app").classList.toggle("hide", !u);
   $("logout").classList.toggle("hide", !u); $("who").classList.toggle("hide", !u);
   $("who").textContent = u ? u.email : "";
-  if (u) { loadRates(); loadAnn(); loadGuides(); loadInputs(); loadShops(); loadReqs(); loadProducts(); loadPromos().catch(() => {}).then(loadBrokers); loadTicker(); loadBadges(); loadUsers(); loadTeam(); loadRepReqs(); loadVets(); loadReviews(); loadFeed(); loadCfg(); loadPrem(); loadLogo(); }
+  if (u) Promise.allSettled([loadRates(), loadAnn(), loadGuides(), loadInputs(), loadShops(), loadReqs(), loadProducts(), loadPromos().catch(() => {}).then(loadBrokers),
+    loadTicker(), loadBadges(), loadUsers(), loadTeam(), loadRepReqs(), loadVets(), loadReviews(), loadFeed(), loadCfg(), loadPrem(), loadLogo()]).then(renderHome);
 });
 
 // ---------- tabs ----------
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".tabs button").forEach(x => $("tab-" + x.dataset.tab).classList.toggle("hide", x.dataset.tab !== b.dataset.tab));
-});
+function openTab(t) {
+  document.querySelectorAll(".tabs button").forEach(x => {
+    x.classList.toggle("on", x.dataset.tab === t); $("tab-" + x.dataset.tab).classList.toggle("hide", x.dataset.tab !== t);
+    if (x.dataset.tab === t) $("pageTitle").textContent = x.querySelector("span").textContent;
+  });
+  $("menu").classList.remove("open"); window.scrollTo(0, 0);
+  if (t === "home") renderHome();
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => openTab(b.dataset.tab));
+$("menuBtn").onclick = () => $("menu").classList.toggle("open");
+document.addEventListener("click", (e) => { const g = e.target.closest && e.target.closest("[data-go]"); if (g) openTab(g.dataset.go); });
+
+// ---------- aaj ka kaam ----------
+let appCfg = {};
+function homeSoon() { clearTimeout(homeSoon.t); homeSoon.t = setTimeout(renderHome, 1200); }
+function renderHome() {
+  const d = today(), fresh = feeds.filter(f => f.status !== "seen").length, noLoc = brokers.filter(b => b.active !== false && locMissing(b)).length;
+  const todo = [[brokerReqs.length, "naye broker, manzoori baqi", "brokers"], [reports.length, "broker ki shikayat", "brokers"], [reqs.length, "nayi dukan ki darkhwast", "reqs"], [prodReqs.length, "dukan ke naye products", "reqs"],
+    [vetReqs.length, "naye vet / vaccinator", "vets"], [badgeReqs.length, "neele tick ki darkhwast", "badge"], [repReqs.length, "naye mandi reporter", "team"], [fresh, "naye feedback", "feed"]].filter(x => x[0] > 0);
+  $("hm_todo").innerHTML = todo.map(([n, t, g]) => `<button type="button" class="todo" data-go="${g}"><b>${n}</b><span>${t}</span></button>`).join("")
+    || `<div class="card full" style="margin:0"><b>Sab kaam ho chuka hai ✓</b><br><span class="muted">Koi nayi darkhwast ya paigham baqi nahi.</span></div>`;
+  const live = promos.filter(p => p.active !== false && (!p.startDate || p.startDate <= d) && (!p.endDate || p.endDate >= d));
+  const cn = (id) => name(CROPS, id)[2], sc = String(appCfg.seasonCrops || "").split(",").filter(Boolean);
+  const last = rates.length ? rates[0].date : "";
+  const rows = [
+    ["Promotions: " + (live.length ? live.map(p => p.title).join(", ") : "koi nahi"), live.length ? (live[0].endDate ? live[0].endDate + " tak" : "hamesha") : "", "promo"],
+    [`YouTube: ${videos.length} videos`, `${videos.filter(v => v.g !== 0).length} guide slide mein, ${videos.filter(v => v.p === 1).length} promotion ki jagah`, "yt"],
+    ["Season ki faslein: " + (sc.length ? sc.map(cn).join(", ") : "app khud chunti hai"), "", "season"],
+    [`Guides: ${guides.filter(g => g.published !== false).length} app mein`, "", "guides"],
+    [`Brokers: ${brokers.filter(b => b.active !== false).length}`, noLoc ? noLoc + " ki location baqi" : "", "brokers"],
+    ["Aap ke daale hue rates", last ? "aakhri: " + last : "koi nahi", "mandi"],
+  ];
+  $("hm_now").innerHTML = rows.map(([t, n, g]) => `<div class="now"><b>${esc(t)}</b><span class="muted">${esc(n)}</span><button type="button" class="btn sec sm" data-go="${g}">Badlein</button></div>`).join("");
+}
 
 // ---------- mandi rates ----------
 let rates = [], editRate = null;
@@ -992,7 +1079,7 @@ $("dt_out").onclick = (e) => {
 async function loadCfg() {
   const snap = await getDocs(collection(db, "config"));
   const c = (snap.docs.find(d => d.id === "app") || { data: () => ({}) }).data();
-  const sc = String(c.seasonCrops || "").split(","); $("hs_1").value = sc[0] || ""; $("hs_2").value = sc[1] || "";
+  const sc = String(c.seasonCrops || "").split(","); appCfg = c; $("hs_1").value = sc[0] || ""; $("hs_2").value = sc[1] || "";
   try { videos = JSON.parse(c.homeVideos || "[]"); } catch { videos = []; }
   showVideos();
   $("c_yt").value = c.youtubeChannel || ""; $("c_ai").value = c.aiUrl || ""; $("c_aig").value = c.aiGoogleUrl || ""; $("c_link").value = c.appLink || "";
@@ -1404,30 +1491,61 @@ $("tm_rows").onclick = async (e) => {
 // ---------- brokers ----------
 let brokerReqs = [], brokers = [], reports = [];
 const cropList = (a) => (Array.isArray(a) ? a : []).map(c => (CROPS.find(x => x[0] === c) || [c, c])[1]).join(", ");
+const PLACES = { mandi: "Mandi", shop: "Apni dukan", both: "Dono" };
+const placeOf = (b) => PLACES[b.place] ? b.place : "mandi"; // older brokers: mandi
+let brFilter = "all";
+const brokerWhere = (b) => { const p = placeOf(b); return [p !== "mandi" ? [b.village, b.city].filter(Boolean).join(", ") : "", p !== "shop" && b.mandi ? b.mandi + (/mandi|منڈی/i.test(b.mandi) ? "" : " mandi") : ""].filter(Boolean).join(" + "); };
+// lat/lng = dukan (ya mandi, agar sirf mandi mein ho); mandiLat/mandiLng = "Dono" walon ki mandi.
+const shopMissing = (b) => placeOf(b) !== "mandi" && typeof b.lat !== "number";
+const mandiMissing = (b) => placeOf(b) === "mandi" ? typeof b.lat !== "number" : placeOf(b) === "both" && typeof b.mandiLat !== "number";
+const locMissing = (b) => shopMissing(b) || mandiMissing(b);
+function brokerLoc(b) {
+  const p = placeOf(b), one = (t, miss, la, lo) => `<div style="white-space:nowrap">${t}: ${miss ? `<span style="color:#8A5200;font-weight:600">baqi</span>` : `<a href="${mapLink(la, lo)}" target="_blank" rel="noopener">Map ✓</a>`}</div>`;
+  return (p !== "mandi" ? one("Dukan", shopMissing(b), b.lat, b.lng) : "") + (p !== "shop" ? one("Mandi", mandiMissing(b), p === "both" ? b.mandiLat : b.lat, p === "both" ? b.mandiLng : b.lng) : "");
+}
+$("br_chips").onclick = (e) => { const k = e.target.dataset.brf; if (k) { brFilter = k; showBrokers(); } };
+$("br_rows").onchange = async (e) => {
+  const b = brokers.find(x => x.id === e.target.dataset.brplace); if (!b) return;
+  const to = e.target.value, from = placeOf(b), up = { place: to };
+  // The saved location moves to the right place (one point = lat/lng, "both" = shop there, mandi apart).
+  if (from === "mandi" && to === "both" && typeof b.lat === "number") Object.assign(up, { mandiLat: b.lat, mandiLng: b.lng, lat: deleteField(), lng: deleteField() });
+  if (from === "both" && to === "mandi") Object.assign(up, typeof b.mandiLat === "number" ? { lat: b.mandiLat, lng: b.mandiLng } : { lat: deleteField(), lng: deleteField() }, { mandiLat: deleteField(), mandiLng: deleteField() });
+  if (from === "both" && to === "shop") Object.assign(up, { mandiLat: deleteField(), mandiLng: deleteField() });
+  if ((from === "mandi" && to === "shop") || (from === "shop" && to === "mandi")) Object.assign(up, { lat: deleteField(), lng: deleteField() });
+  try { await updateDoc(doc(db, "brokers", b.id), up); flash("Badal gaya ✅"); } catch (err) { flash("Error: " + err.message, false); }
+  loadBrokers();
+};
 async function loadBrokers() {
   const [rq, br, rp] = await Promise.all([getDocs(collection(db, "broker_requests")), getDocs(collection(db, "brokers")), getDocs(collection(db, "reports"))]);
   brokerReqs = rq.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === "pending")
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   brokers = br.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.firm || a.name).localeCompare(String(b.firm || b.name)));
   reports = rp.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  showBrokers();
+}
+function showBrokers() {
   const repBy = {};
   for (const r of reports) (repBy[r.brokerId] = repBy[r.brokerId] || new Set()).add(r.uid || r.id);
   const c = $("brokerCount"), n = brokerReqs.length + reports.length; c.textContent = n; c.style.display = n ? "" : "none";
   const ph = (p) => digits(p) ? `<a href="tel:${digits(p)}">📞 ${esc(p)}</a>` : "";
   $("br_rq").innerHTML = brokerReqs.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td>
     <td><b>${esc(r.firm)}</b><br>${esc(r.name)}<br><span class="muted">${esc(r.email || "")}</span></td>
-    <td>${esc(r.mandi)}<br><span class="muted">${esc(name(DISTRICTS, r.districtId)[2] || "")}</span><br><span class="muted">${esc(r.address || "")}</span></td>
+    <td><b>${PLACES[r.place] || PLACES.mandi}</b><br>${esc(brokerWhere(r))}<br><span class="muted">${esc([r.tehsil, name(DISTRICTS, r.districtId)[2]].filter(Boolean).join(", "))}</span><br><span class="muted">${esc(r.address || "")}</span></td>
     <td>${esc(cropList(r.crops))}${r.openFrom ? `<br><span class="muted">🕘 ${esc(r.openFrom)}–${esc(r.openTo || "")}</span>` : ""}</td>
     <td style="white-space:nowrap">${ph(r.phone)}${r.hasWhatsapp === false ? `<br><span class="muted">WhatsApp: Nahi</span>` : (r.whatsapp ? `<br>WA: ${esc(r.whatsapp)}` : `<br><span class="muted">WA: isi number par</span>`)}</td>
-    <td>${typeof r.lat === "number" ? `<a href="${mapLink(r.lat, r.lng)}" target="_blank" rel="noopener">🗺️ Map</a>` : `<span class="muted">nahi</span>`}</td>
+    <td>${brokerLoc(r)}</td>
     <td style="white-space:nowrap"><button class="btn sm" data-brok="${r.id}">✅ Approve</button> <button class="btn red sm" data-brno="${r.id}">Reject</button></td></tr>`).join("")
     || `<tr><td colspan="7" class="muted">Koi nayi darkhwast nahi.</td></tr>`;
   const now = Date.now();
-  $("br_rows").innerHTML = brokers.map(b => {
+  const kinds = { all: ["Sab", () => true], mandi: ["Mandi", b => placeOf(b) === "mandi"], shop: ["Apni dukan", b => placeOf(b) === "shop"], both: ["Dono", b => placeOf(b) === "both"], loc: ["Location baqi", locMissing], off: ["Chhupe hue", b => b.active === false] };
+  $("br_chips").innerHTML = Object.entries(kinds).map(([k, [t, f]]) => `<button type="button" data-brf="${k}" class="${brFilter === k ? "on" : ""}">${t} ${brokers.filter(f).length}</button>`).join("");
+  $("br_rows").innerHTML = brokers.filter(kinds[brFilter][1]).map(b => {
     const rates = Object.entries(b.rates || {}).filter(([, v]) => v && v.t && now - Date.parse(v.t) < 48 * 3600e3)
       .map(([k, v]) => `${esc((CROPS.find(x => x[0] === k) || [k, k])[1])}: Rs ${Number(v.p).toLocaleString("en-PK")}`).join("<br>");
     return `<tr><td><b>${esc(b.firm || "")}</b>${b.verified ? " ✔️" : ""}<br>${esc(b.name)}</td>
-    <td>${esc(b.mandi || "")}<br><span class="muted">${esc(name(DISTRICTS, b.districtId)[2] || "")}</span></td>
+    <td><select data-brplace="${b.id}" style="width:auto;padding:5px 8px;font-size:13.5px">${Object.entries(PLACES).map(([k, t]) => `<option value="${k}" ${placeOf(b) === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <br>${esc(brokerWhere(b))}<br><span class="muted">${esc([b.tehsil, name(DISTRICTS, b.districtId)[2]].filter(Boolean).join(", "))}</span></td>
+    <td>${brokerLoc(b)}${typeof b.lat === "number" || typeof b.mandiLat === "number" ? `<br><button class="btn sec sm" data-brloc="${b.id}" title="Purani location hat jayegi, broker ko app mein dobara lagane ka paigham jayega">Dobara mangein</button>` : ""}</td>
     <td>${rates || `<span class="muted">—</span>`}</td><td style="white-space:nowrap">${ph(b.phone)}</td>
     <td><span class="pill ${b.active === false ? "off" : ""}">${b.active === false ? "Chhupa" : "Active"}</span>
       ${(repBy[b.id]?.size || 0) >= 3 ? `<br><span class="pill off" title="3+ logon ki shikayat: app mein khud chhup gaya">🙈 ${repBy[b.id].size} shikayatein – app mein chhupa</span>` : (repBy[b.id]?.size ? `<br><span class="muted">⚠️ ${repBy[b.id].size} shikayat</span>` : "")}
@@ -1436,7 +1554,7 @@ async function loadBrokers() {
       <button class="btn sec sm" data-brver="${b.id}">${b.verified ? "Tick hatayen" : "✔ Verified"}</button>
       <button class="btn sec sm" data-brtog="${b.id}">${b.active === false ? "Dikhayen" : "Chhupayen"}</button>
       <button class="btn red sm" data-brdel="${b.id}">Delete</button></td></tr>`;
-  }).join("") || `<tr><td colspan="6" class="muted">Abhi koi broker nahi.</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">Is mein koi broker nahi.</td></tr>`;
   $("br_rep").innerHTML = reports.map(r => `<tr><td>${esc(String(r.createdAt || "").slice(0, 10))}</td><td>${esc(r.brokerName || r.brokerId)}</td>
     <td>${esc(r.reason)}</td><td style="white-space:nowrap"><button class="btn red sm" data-rpdel="${r.id}">Hatayen</button>
       <button class="btn sec sm" data-rpall="${esc(r.brokerId)}" title="Is broker ki sab shikayatein hata dein (wapis list mein aa jayega)">Sab hatayen + wapis dikhayen</button></td></tr>`).join("")
@@ -1448,8 +1566,10 @@ $("br_rq").onclick = async (e) => {
     const r = brokerReqs.find(x => x.id === t.dataset.brok); if (!r || !r.uid) return;
     const data = { name: r.name || "", firm: r.firm || "", mandi: r.mandi || "", districtId: r.districtId || "", crops: r.crops || [],
       phone: r.phone || "", whatsapp: r.whatsapp || "", hasWhatsapp: r.hasWhatsapp !== false, openFrom: r.openFrom || "", openTo: r.openTo || "",
-      address: r.address || "", verified: false, active: true, rates: {}, ratesAt: "", since: today() };
+      address: r.address || "", verified: false, active: true, rates: {}, ratesAt: "", since: today(),
+      place: PLACES[r.place] ? r.place : "mandi", tehsil: r.tehsil || "", city: r.city || "", village: r.village || "" };
     if (typeof r.lat === "number" && typeof r.lng === "number") { data.lat = r.lat; data.lng = r.lng; }
+    if (typeof r.mandiLat === "number" && typeof r.mandiLng === "number") { data.mandiLat = r.mandiLat; data.mandiLng = r.mandiLng; }
     try {
       await setDoc(doc(db, "brokers", r.uid), data);
       await setDoc(doc(db, "staff", r.uid), { name: r.name || "", email: r.email || "", role: "broker", active: true, updatedAt: new Date().toISOString() });
@@ -1468,7 +1588,7 @@ function bpClose() { bpBroker = null; bpImg = ""; $("bp_card").classList.add("hi
 function bpOpen(b) {
   bpClose(); bpBroker = b;
   $("bp_name").textContent = b.firm || b.name; $("bp_title").value = b.firm || b.name;
-  $("bp_body").value = ["Broker", b.mandi ? (/mandi|منڈی/i.test(b.mandi) ? b.mandi : b.mandi + " mandi") : ""].filter(Boolean).join(", ");
+  $("bp_body").value = ["Broker", brokerWhere(b).split(" + ")[0]].filter(Boolean).join(", ");
   $("bp_start").value = today(); $("bp_end").value = new Date(Date.now() + 7 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
   $("bp_card").classList.remove("hide"); $("bp_card").scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -1484,11 +1604,17 @@ $("bp_save").onclick = async () => {
   try {
     await addDoc(collection(db, "promotions"), { title, body: $("bp_body").value.trim(), phone: b.phone || "", whatsapp: b.hasWhatsapp === false ? "" : (b.whatsapp || ""),
       startDate: st, endDate: en, order: 1, active: true, image: bpImg, brokerUid: b.id, updatedAt: new Date().toISOString() });
-    bpClose(); flash("Promotion lag gayi ✅ (Promotions wale button mein badal ya hata sakte hain)"); await loadPromos(); loadBrokers();
+    bpClose(); flash("Promotion lag gayi ✅ (Promotions mein badal ya hata sakte hain)"); await loadPromos(); loadBrokers();
   } catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
 $("br_rows").onclick = async (e) => {
   const pro = brokers.find(x => x.id === e.target.dataset.brpro); if (pro) return bpOpen(pro);
+  const again = brokers.find(x => x.id === e.target.dataset.brloc);
+  if (again) {
+    if (!confirm("Is broker ki purani location hata dein? Us ki app usay dobara lagane ka kahegi.")) return;
+    try { await updateDoc(doc(db, "brokers", again.id), { lat: deleteField(), lng: deleteField(), mandiLat: deleteField(), mandiLng: deleteField() }); flash("Location hat gayi, broker se dobara maangi jayegi ✅"); } catch (err) { flash("Error: " + err.message, false); }
+    return loadBrokers();
+  }
   const t = e.target, b = brokers.find(x => x.id === (t.dataset.brver || t.dataset.brtog || t.dataset.brdel)); if (!b) return;
   try {
     if (t.dataset.brver) await updateDoc(doc(db, "brokers", b.id), { verified: !b.verified });
