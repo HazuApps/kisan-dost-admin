@@ -399,6 +399,7 @@
           <div class="full"><label>▶️ Hamara YouTube channel link (More mein button aayega)</label><input id="c_yt" placeholder="https://www.youtube.com/@yourchannel"></div>
           <div class="full"><label>📲 App ka link (WhatsApp share mein jata hai). Play Store par aane ke baad yahan link daalein; khali = koi link nahi jayega</label><input id="c_link" placeholder="https://play.google.com/store/apps/details?id=com.hazu.kisan_dost"></div>
           <div class="full"><label>🩺 Crop Doctor AI server (Cloudflare Worker address)</label><input id="c_ai" placeholder="https://kisan-dost-ai.xxxx.workers.dev"></div>
+          <div class="full"><label>🩺 Google raasta (Apps Script link, /exec par khatam). App pehle isi se photo bhejti hai; khali = sirf upar wala link</label><input id="c_aig" placeholder="https://script.google.com/macros/s/.../exec"></div>
         </div>
         <div class="row"><button id="c_save" class="btn">Save</button> <button id="c_test" class="btn sec" type="button">AI server check karein</button></div>
         <div id="c_msg" class="muted" style="margin-top:8px"></div>
@@ -786,17 +787,27 @@ $("rq_rows").onclick = async (e) => {
 async function loadCfg() {
   const snap = await getDocs(collection(db, "config"));
   const c = (snap.docs.find(d => d.id === "app") || { data: () => ({}) }).data();
-  $("c_yt").value = c.youtubeChannel || ""; $("c_ai").value = c.aiUrl || ""; $("c_link").value = c.appLink || "";
+  $("c_yt").value = c.youtubeChannel || ""; $("c_ai").value = c.aiUrl || ""; $("c_aig").value = c.aiGoogleUrl || ""; $("c_link").value = c.appLink || "";
 }
 $("c_save").onclick = async () => {
-  const yt = $("c_yt").value.trim(), ai = $("c_ai").value.trim().replace(/\/+$/, ""), link = $("c_link").value.trim();
+  const yt = $("c_yt").value.trim(), ai = $("c_ai").value.trim().replace(/\/+$/, ""), link = $("c_link").value.trim(), aig = $("c_aig").value.trim();
   if (link && !/^https:\/\/\S+$/.test(link)) return flash("App ka link https:// se shuru ho.", false);
   if (yt && !/^https:\/\/(www\.|m\.)?youtube\.com\/|^https:\/\/youtu\.be\//.test(yt)) return flash("YouTube link https://www.youtube.com/... se shuru ho.", false);
   if (ai && !/^https:\/\//.test(ai)) return flash("AI server address https:// se shuru ho.", false);
-  try { await setDoc(doc(db, "config", "app"), { youtubeChannel: yt, aiUrl: ai, appLink: link, updatedAt: new Date().toISOString() }, { merge: true }); flash("Settings save ho gayi ✅"); }
+  if (aig && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(aig)) return flash("Google raasta link https://script.google.com/macros/s/ se shuru aur /exec par khatam ho.", false);
+  try { await setDoc(doc(db, "config", "app"), { youtubeChannel: yt, aiUrl: ai, aiGoogleUrl: aig, appLink: link, updatedAt: new Date().toISOString() }, { merge: true }); flash("Settings save ho gayi ✅"); }
   catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
 $("c_test").onclick = async () => {
+  await testAi();
+  const g = $("c_aig").value.trim();
+  if (!g) return;
+  const m = $("c_msg"), first = m.textContent;
+  m.textContent = first + " | Google raasta check ho raha hai...";
+  try { const j = await (await fetch(g)).json(); m.textContent = first + (j.ok ? " | ✅ Google raasta bhi chal raha hai." : " | ❌ Google raasta worker tak nahi pahuncha: " + (j.error || j.worker)); }
+  catch { m.textContent = first + " | ❌ Google raasta nahi khula. Deploy mein Who has access: Anyone hai?"; }
+};
+async function testAi() {
   const ai = $("c_ai").value.trim().replace(/\/+$/, "");
   if (!ai) return $("c_msg").textContent = "Pehle address likhein.";
   $("c_msg").textContent = "Check ho raha hai...";
@@ -807,7 +818,7 @@ $("c_test").onclick = async () => {
     catch { await fetch(ai, { mode: "no-cors" }); ok = true; } // reachable (browser hides the reply)
     $("c_msg").textContent = ok ? "✅ AI server chal raha hai." : "❌ Jawab ajeeb hai.";
   } catch { $("c_msg").textContent = "❌ Server tak nahi pahunch saka. Address check karein."; }
-};
+}
 
 // ---------- logo inside the app ----------
 let logoData = "";
