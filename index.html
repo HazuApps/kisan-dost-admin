@@ -167,6 +167,8 @@
           <div class="full"><label>Title (Urdu) *</label><input id="g_titleUr" class="urdu"></div>
           <div class="full"><label>Guide (Urdu) *</label><textarea id="g_bodyUr" class="urdu" style="min-height:220px"></textarea></div>
           <div class="full"><label>▶️ YouTube video link (optional) – e.g. https://youtu.be/xxxx</label><input id="g_yt" placeholder="https://www.youtube.com/watch?v=..."></div>
+          <div class="full"><label>🖼️ Thumbnail (optional) – Home ki Farming Guide slide aur guide ke upar nazar aata hai. Lambi tasveer (16:9, YouTube thumbnail jaisi) behtar hai</label><input id="g_img" type="file" accept="image/*">
+            <div class="row" style="align-items:center"><img id="g_prev" alt="" style="width:192px;height:108px;border-radius:10px;object-fit:cover;border:1px solid var(--line);display:none"><span id="g_imgInfo" class="muted"></span><button id="g_imgClear" class="btn sec sm hide" type="button">Thumbnail hatayen</button></div></div>
           <div class="full"><label>Title (English) – optional</label><input id="g_titleEn"></div>
           <div class="full"><label>Guide (English) – optional</label><textarea id="g_bodyEn"></textarea></div>
           <div><label><input id="g_pub" type="checkbox" checked style="width:auto"> Published (app mein dikhe)</label></div>
@@ -249,7 +251,7 @@
     <!-- TICKER (scrolling text line on app Home) -->
     <section id="tab-tick" class="hide">
       <div class="card"><h2 id="tickFormTitle">Nayi chalti line / چلتی لائن</h2>
-        <p class="muted">Sirf likhai (tasveer nahi). App ke Home par sab se upar chalti rehti hai. Koi active line na ho to patti chhup jati hai.</p>
+        <p class="muted">Sirf likhai (tasveer nahi). App mein ghanti (🔔) ke andar sab se upar nazar aati hai, aur ghanti par ginti aa jati hai.</p>
         <div class="grid">
           <div style="grid-column:1/-1"><label>Urdu text *</label><input id="t_ur" class="urdu" dir="rtl" maxlength="200" placeholder="مثلاً: گندم کی سرکاری قیمت کا اعلان..."></div>
           <div style="grid-column:1/-1"><label>English text (optional)</label><input id="t_en" maxlength="200" placeholder="e.g. Govt wheat price announced..."></div>
@@ -404,6 +406,16 @@
         <div class="row"><button id="c_save" class="btn">Save</button> <button id="c_test" class="btn sec" type="button">AI server check karein</button></div>
         <div id="c_msg" class="muted" style="margin-top:8px"></div>
       </div>
+      <div class="card"><h2>🌾 Home: is waqt ki 2 faslein</h2>
+        <p class="muted">Home ki rate slide mein yehi 2 faslein chalengi. Dono khali = app mahine ke hisab se khud chunegi.</p>
+        <div class="grid"><div><label>Pehli fasal</label><select id="hs_1"></select></div><div><label>Doosri fasal</label><select id="hs_2"></select></div></div>
+        <div class="row"><button id="hs_save" class="btn">Faslein save karein</button></div>
+      </div>
+      <div class="card"><h2>▶️ Home: Farming Guide ki videos</h2>
+        <p class="muted">Ye videos Home ki "Farming Guide" slide mein chalti hain: 2 video, phir 1 likhi hui guide. Dabane par YouTube khulta hai. Guides ke apne video link khud shamil ho jate hain, unhein yahan dobara na likhein. Link khali karne se video hat jati hai.</p>
+        <div id="hv_rows"></div>
+        <div class="row"><button id="hv_save" class="btn">Videos save karein</button></div>
+      </div>
       <div class="card"><h2>🖼️ App ka logo</h2>
         <p class="muted">Ye logo app ke <b>andar</b> badalta hai: khulne wali screen, pehli dafa wali screen aur "App ke baare mein". Phone ki screen wala chhota icon yahan se nahi badal sakta (Android ki pabandi), us ke liye naya APK chahiye.</p>
         <div class="grid"><div class="full"><label>Chokor (square) tasveer chunein</label><input id="lg_file" type="file" accept="image/*"></div></div>
@@ -416,7 +428,7 @@
     <section id="tab-promo" class="hide">
       <div class="card">
         <h2 id="promoFormTitle">Nayi promotion (Home slider)</h2>
-        <p class="muted">App ke Home par sab se pehle ye slides chalti hain, "اشتہار" likha hota hai. Tasveer khud chhoti ho kar save hoti hai (free).</p>
+        <p class="muted">App ke Home par rates ke neeche ye slides chalti hain, "اشتہار" likha hota hai. Tasveer khud chhoti ho kar save hoti hai (free).</p>
         <div class="grid">
           <div class="full"><label>Heading * (e.g. Al-Madina Khaad Store – DAP sasti)</label><input id="p_title" maxlength="60"></div>
           <div class="full"><label>Chhota text (offer, pata)</label><input id="p_body" maxlength="200"></div>
@@ -639,19 +651,52 @@ async function loadGuides() {
   renderStats();
 }
 function resetGuide() { editGuide = null; ["g_titleUr","g_bodyUr","g_titleEn","g_bodyEn","g_yt"].forEach(i => $(i).value = "");
+  gImg = ""; gImgNew = false; gImgAt = ""; $("g_img").value = ""; showGuideImg();
   $("g_pub").checked = true; $("guideFormTitle").textContent = "Nayi guide / نئی گائیڈ"; $("g_cancel").classList.add("hide"); }
 $("g_cancel").onclick = resetGuide;
+// Thumbnail: kept apart from the guide (branding/guide_<id>), so the app downloads it only once.
+let gImg = "", gImgNew = false, gImgAt = "";
+function showGuideImg() {
+  const p = $("g_prev"); p.style.display = gImg ? "" : "none"; if (gImg) p.src = gImg;
+  $("g_imgInfo").textContent = gImg && gImgNew ? `Size: ${Math.round(gImg.length * 0.75 / 1024)} KB. Neeche "Save guide" dabayen.` : "";
+  $("g_imgClear").classList.toggle("hide", !gImg);
+}
+// 16:9 picture (middle part), small enough for slow mobile internet.
+function wideThumb(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const sw = Math.min(img.width, img.height * 16 / 9), sh = sw * 9 / 16;
+      for (const [w, q] of [[720, 0.8], [720, 0.68], [640, 0.62], [560, 0.55], [480, 0.5]]) {
+        const c = document.createElement("canvas"); c.width = w; c.height = Math.round(w * 9 / 16);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+        const out = c.toDataURL("image/jpeg", q);
+        if (out.length <= 110000 || w === 480) { URL.revokeObjectURL(img.src); return out.length <= 350000 ? resolve(out) : reject(new Error("Tasveer bohat bari hai")); }
+      }
+    };
+    img.onerror = () => reject(new Error("Tasveer khul nahi saki"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+$("g_img").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { gImg = await wideThumb(f); gImgNew = true; showGuideImg(); } catch (err) { flash(err.message, false); }
+};
+$("g_imgClear").onclick = () => { gImg = ""; gImgNew = false; gImgAt = ""; $("g_img").value = ""; showGuideImg(); };
 $("g_rows").onclick = async (e) => {
   const t = e.target;
   if (t.dataset.edit) {
     const g = guides.find(x => x.id === t.dataset.edit); editGuide = g.id;
+    gImg = ""; gImgNew = false; gImgAt = g.thumbAt || ""; $("g_img").value = ""; showGuideImg();
+    if (gImgAt) getDoc(doc(db, "branding", "guide_" + g.id)).then(d => { if (editGuide === g.id && !gImgNew && d.exists()) { gImg = d.data().image; showGuideImg(); } }).catch(() => {});
     $("g_cat").value = g.category; $("g_crop").value = g.cropId || ""; $("g_source").value = g.source || ""; $("g_verified").value = g.verifiedBy || "";
     $("g_titleUr").value = g.titleUr || ""; $("g_bodyUr").value = g.bodyUr || ""; $("g_titleEn").value = g.titleEn || ""; $("g_bodyEn").value = g.bodyEn || ""; $("g_yt").value = g.youtube || "";
     $("g_pub").checked = g.published !== false; $("guideFormTitle").textContent = "Edit guide"; $("g_cancel").classList.remove("hide");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   if (t.dataset.del && confirm("Ye guide delete karni hai?")) {
-    try { await deleteDoc(doc(db, "guides", t.dataset.del)); flash("Guide delete ho gayi"); loadGuides(); } catch (err) { flash("Error: " + err.message, false); }
+    try { await deleteDoc(doc(db, "guides", t.dataset.del)); await deleteDoc(doc(db, "branding", "guide_" + t.dataset.del)); flash("Guide delete ho gayi"); loadGuides(); } catch (err) { flash("Error: " + err.message, false); }
   }
 };
 $("g_save").onclick = async () => {
@@ -660,10 +705,16 @@ $("g_save").onclick = async () => {
   const yt = $("g_yt").value.trim();
   if (yt && !/youtu(\.be|be\.com)\//.test(yt)) return flash("YouTube ka sahi link daalein (youtube.com ya youtu.be).", false);
   const id = editGuide || ("g" + Date.now());
-  const data = { id, youtube: yt, category: $("g_cat").value, cropId: $("g_crop").value || null, titleUr, bodyUr,
+  const thumbAt = gImgNew ? new Date().toISOString() : gImgAt;
+  const data = { id, thumbAt, youtube: yt, category: $("g_cat").value, cropId: $("g_crop").value || null, titleUr, bodyUr,
     titleEn: $("g_titleEn").value.trim(), bodyEn: $("g_bodyEn").value.trim(), source,
     verifiedBy: $("g_verified").value.trim(), updated: today(), published: $("g_pub").checked };
-  try { await setDoc(doc(db, "guides", id), data); flash("Guide save ho gayi ✅"); resetGuide(); loadGuides(); }
+  try {
+    // The picture first: the app must never look for one that is not there yet.
+    if (gImgNew) await setDoc(doc(db, "branding", "guide_" + id), { image: gImg, updatedAt: thumbAt });
+    await setDoc(doc(db, "guides", id), data);
+    if (!thumbAt && editGuide) await deleteDoc(doc(db, "branding", "guide_" + id));
+    flash("Guide save ho gayi ✅"); resetGuide(); loadGuides(); }
   catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
 
@@ -784,9 +835,34 @@ $("rq_rows").onclick = async (e) => {
 };
 
 // ---------- app settings ----------
+const HOME_CROPS = CROPS.filter(c => c[0] !== "other");
+fill("hs_1", HOME_CROPS, "— app khud chune —"); fill("hs_2", HOME_CROPS, "—");
+$("hs_save").onclick = async () => {
+  const v = [...new Set([$("hs_1").value, $("hs_2").value].filter(Boolean))].join(",");
+  try { await setDoc(doc(db, "config", "app"), { seasonCrops: v }, { merge: true }); flash(v ? "Faslein save ho gayi ✅" : "Ab app mahine ke hisab se faslein chunegi ✅"); loadCfg(); }
+  catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
+$("hv_rows").innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<div class="grid" style="margin-bottom:12px"><div class="full"><label>Video ${n} ka link</label><input placeholder="https://www.youtube.com/watch?v=..."></div>
+  <div><label>Naam (Urdu)</label><input class="urdu" maxlength="70"></div><div><label>Naam (English)</label><input maxlength="70"></div></div>`).join("");
+const isVideoLink = (u) => /^https?:\/\/((www\.|m\.)?youtube\.com\/(watch\?\S*v=|shorts\/|live\/|embed\/)|youtu\.be\/)[\w-]{11}/.test(u);
+$("hv_save").onclick = async () => {
+  const out = [];
+  for (const [i, r] of [...document.querySelectorAll("#hv_rows .grid")].entries()) {
+    const [u, t, e] = [...r.querySelectorAll("input")].map(x => x.value.trim());
+    if (!u) continue;
+    if (!isVideoLink(u)) return flash(`Video ${i + 1}: YouTube video ka sahi link daalein (channel ka link nahi).`, false);
+    if (!t && !e) return flash(`Video ${i + 1}: naam likhein (Urdu ya English).`, false);
+    out.push({ u, t, e });
+  }
+  try { await setDoc(doc(db, "config", "app"), { homeVideos: JSON.stringify(out) }, { merge: true }); flash("Videos save ho gayi ✅"); loadCfg(); }
+  catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
 async function loadCfg() {
   const snap = await getDocs(collection(db, "config"));
   const c = (snap.docs.find(d => d.id === "app") || { data: () => ({}) }).data();
+  const sc = String(c.seasonCrops || "").split(","); $("hs_1").value = sc[0] || ""; $("hs_2").value = sc[1] || "";
+  let hv = []; try { hv = JSON.parse(c.homeVideos || "[]"); } catch {}
+  document.querySelectorAll("#hv_rows .grid").forEach((r, i) => { const v = hv[i] || {}, f = r.querySelectorAll("input"); f[0].value = v.u || ""; f[1].value = v.t || ""; f[2].value = v.e || ""; });
   $("c_yt").value = c.youtubeChannel || ""; $("c_ai").value = c.aiUrl || ""; $("c_aig").value = c.aiGoogleUrl || ""; $("c_link").value = c.appLink || "";
 }
 $("c_save").onclick = async () => {
