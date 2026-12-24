@@ -41,6 +41,11 @@
   label { display:block; font-size:13px; color:var(--mut); margin:0 0 4px; }
   input, select, textarea { width:100%; padding:10px 12px; border:1px solid #c9d4c4; border-radius:10px; font-size:15px; font-family:inherit; background:#fff; }
   textarea { min-height:120px; resize:vertical; }
+  .pop { display:flex; gap:12px; align-items:flex-start; background:#E9F4E5; border-radius:12px; padding:14px; margin:0; cursor:pointer; line-height:1.5; }
+  .pop input { width:22px; height:22px; flex:none; margin:2px 0 0; accent-color:var(--g); } .pop b { color:#1d261d; font-size:15.5px; }
+  #popView { position:fixed; inset:0; background:#0009; z-index:60; display:flex; align-items:center; justify-content:center; padding:20px; }
+  #popView > div { background:#fff; border-radius:22px; width:320px; max-height:90vh; overflow:auto; position:relative; }
+  #popView img { width:100%; max-height:300px; object-fit:contain; display:block; } #popView .x { position:absolute; top:10px; right:10px; width:42px; height:42px; border:0; border-radius:50%; background:#fff; font-size:20px; cursor:pointer; box-shadow:0 2px 8px #0004; }
   .urdu { direction:rtl; font-size:17px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
   .full { grid-column:1/-1; }
@@ -189,9 +194,15 @@
           <div class="full"><label>Detail (Urdu)</label><textarea id="a_bodyUr" class="urdu"></textarea></div>
           <div class="full"><label>Title (English) – optional</label><input id="a_titleEn"></div>
           <div class="full"><label>Detail (English) – optional</label><textarea id="a_bodyEn"></textarea></div>
+          <label class="full pop"><input type="checkbox" id="a_popup"><span><b>Bara popup dikhayen</b><br>App khulte hi aaye. Baghair tick band karein to din mein aik dafa, kul 3 dafa. "Dobara na dikhayein" par tick ho to phir nahi.</span></label>
+          <div><label>Kab se (khali = abhi)</label><input id="a_start" type="date"></div>
+          <div><label>Kab tak (khali = hamesha)</label><input id="a_end" type="date"></div>
+          <div class="full"><label>"See details" button ka link (marzi)</label><input id="a_link" placeholder="https://..."></div>
+          <div class="full"><label>Popup ki tasveer (marzi)</label><input id="a_img" type="file" accept="image/*">
+            <img id="a_prev" alt="" style="display:none;max-width:240px;border-radius:12px;margin-top:8px"></div>
         </div>
-        <div class="row"><button id="a_save" class="btn">Publish</button>
-          <span class="muted">App ke Home par sab se nayi 3 active announcements dikhti hain.</span></div>
+        <div class="row"><button id="a_save" class="btn">Publish</button> <button id="a_see" class="btn sec" type="button">Popup pehle dekhein</button>
+          <span class="muted">Har elaan app ki ghanti 🔔 mein aata hai. Popup sirf switch lagane par.</span></div>
       </div>
       <div class="card"><h2>Announcements</h2>
         <div class="tablewrap"><table><thead><tr><th>Date</th><th>Title</th><th>Status</th><th></th></tr></thead><tbody id="a_rows"></tbody></table></div>
@@ -474,6 +485,12 @@
         </div>
         <div class="row"><button id="c_save" class="btn">Save</button> <button id="c_test" class="btn sec" type="button">AI server check karein</button></div>
         <div id="c_msg" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card"><h2>⬇️ Nayi update ki ittila</h2>
+        <p class="muted">Play Store par nayi update <b>live hone ke baad</b> us ka version yahan likhein. App <b>3 din baad</b> Home par chhoti patti dikhayegi (✕ dabane par 7 din chup, kul 2 dafa), phir sirf Profile mein.</p>
+        <div class="grid"><div><label>Naya version (jaise 0.33.0). Khali = koi ittila nahi</label><input id="u_ver" placeholder="0.33.0"></div>
+          <label class="full pop"><input type="checkbox" id="u_must"><span><b>Zaroori update</b><br>Is se purani app bilkul band ho jayegi jab tak user update na kare. Sirf bari kharabi par lagayein.</span></label></div>
+        <div class="row"><button id="u_save" class="btn">Save</button> <span id="u_info" class="muted"></span></div>
       </div>
       <div class="card"><h2>🖼️ App ka logo</h2>
         <p class="muted">Ye logo app ke <b>andar</b> badalta hai: khulne wali screen, pehli dafa wali screen aur "App ke baare mein". Phone ki screen wala chhota icon yahan se nahi badal sakta (Android ki pabandi), us ke liye naya APK chahiye.</p>
@@ -762,18 +779,43 @@ let anns = [];
 async function loadAnn() {
   const snap = await getDocs(collection(db, "announcements"));
   anns = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  $("a_rows").innerHTML = anns.map(a => `<tr><td>${esc(String(a.createdAt).slice(0,10))}</td><td class="urdu" style="text-align:right">${esc(a.titleUr)}</td>
+  const d = today(), when = (a) => a.startDate && a.startDate > d ? a.startDate + " se" : a.endDate && a.endDate < d ? "waqt khatam" : a.endDate ? a.endDate + " tak" : "";
+  $("a_rows").innerHTML = anns.map(a => `<tr><td>${esc(String(a.createdAt).slice(0,10))}</td><td class="urdu" style="text-align:right">${esc(a.titleUr)}${a.popup ? `<br><span class="pill" dir="ltr">Bara popup</span>` : ""}${when(a) ? ` <span class="muted" dir="ltr">${esc(when(a))}</span>` : ""}</td>
     <td><span class="pill ${a.active === false ? "off" : ""}">${a.active === false ? "Hidden" : "Active"}</span></td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-toggle="${a.id}">${a.active === false ? "Show" : "Hide"}</button>
     <button class="btn red sm" data-del="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Abhi koi elaan nahi.</td></tr>`;
   renderStats();
 }
+let annImg = "";
+function showAnnImg() { $("a_prev").style.display = annImg ? "" : "none"; if (annImg) $("a_prev").src = annImg; }
+$("a_img").onchange = async (e) => {
+  const f = e.target.files[0]; annImg = ""; showAnnImg(); if (!f) return;
+  try { annImg = await shrinkImage(f); showAnnImg(); } catch (err) { $("a_img").value = ""; flash(err.message, false); }
+};
+$("a_see").onclick = () => {
+  const t = $("a_titleUr").value.trim() || $("a_titleEn").value.trim(), b = $("a_titleUr").value.trim() ? $("a_bodyUr").value.trim() : $("a_bodyEn").value.trim();
+  if (!t) return flash("Pehle title likhein.", false);
+  const v = document.createElement("div"); v.id = "popView";
+  v.innerHTML = `<div><button class="x" type="button" aria-label="Band karein">✕</button>${annImg ? `<img src="${annImg}" alt="">` : `<div style="height:110px;background:#E1F0DE;display:flex;align-items:center;justify-content:center;font-size:48px">📢</div>`}
+    <div style="padding:16px 18px" dir="auto"><h3 style="margin:0 0 6px;font-size:20px" dir="auto">${esc(t)}</h3><p style="margin:0;line-height:1.6;white-space:pre-line" dir="auto">${esc(b)}</p>${$("a_link").value.trim() ? `<button class="btn" type="button" style="width:100%;margin-top:14px;border-radius:24px">تفصیل دیکھیں</button>` : ""}
+    <p class="muted" style="margin:14px 0 0">☐ یہ مجھے دوبارہ نہ دکھائیں</p></div></div>`;
+  v.onclick = (e) => { if (e.target === v || e.target.className === "x") v.remove(); };
+  document.body.append(v);
+};
 $("a_save").onclick = async () => {
   const titleUr = $("a_titleUr").value.trim(); if (!titleUr) return flash("Urdu title lazmi hai.", false);
+  const popup = $("a_popup").checked, startDate = $("a_start").value, endDate = $("a_end").value, link = $("a_link").value.trim();
+  if (link && !/^https:\/\/\S+$/.test(link)) return flash("Link https:// se shuru ho.", false);
+  if (startDate && endDate && endDate < startDate) return flash("'Kab tak' ki tareekh 'Kab se' ke baad ki ho.", false);
+  if (annImg && !popup) return flash("Tasveer sirf popup mein aati hai. 'Bara popup dikhayen' par tick karein.", false);
   try {
-    await addDoc(collection(db, "announcements"), { titleUr, bodyUr: $("a_bodyUr").value.trim(), titleEn: $("a_titleEn").value.trim(),
-      bodyEn: $("a_bodyEn").value.trim(), active: true, createdAt: new Date().toISOString() });
-    ["a_titleUr","a_bodyUr","a_titleEn","a_bodyEn"].forEach(i => $(i).value = "");
+    const ref = doc(collection(db, "announcements")), now = new Date().toISOString();
+    // Picture first: the app must never find a popup whose picture is missing.
+    if (annImg) await setDoc(doc(db, "branding", "ann_" + ref.id), { image: annImg, updatedAt: now });
+    await setDoc(ref, { titleUr, bodyUr: $("a_bodyUr").value.trim(), titleEn: $("a_titleEn").value.trim(),
+      bodyEn: $("a_bodyEn").value.trim(), popup, startDate, endDate, link, imageAt: annImg ? now : "", active: true, createdAt: now });
+    ["a_titleUr","a_bodyUr","a_titleEn","a_bodyEn","a_start","a_end","a_link","a_img"].forEach(i => $(i).value = "");
+    $("a_popup").checked = false; annImg = ""; showAnnImg();
     flash("Elaan publish ho gaya ✅"); loadAnn();
   } catch (err) { flash("Error: " + err.message, false); }
 };
@@ -781,7 +823,7 @@ $("a_rows").onclick = async (e) => {
   const t = e.target;
   try {
     if (t.dataset.toggle) { const a = anns.find(x => x.id === t.dataset.toggle); await updateDoc(doc(db, "announcements", a.id), { active: a.active === false }); loadAnn(); }
-    if (t.dataset.del && confirm("Delete?")) { await deleteDoc(doc(db, "announcements", t.dataset.del)); loadAnn(); }
+    if (t.dataset.del && confirm("Delete?")) { await deleteDoc(doc(db, "announcements", t.dataset.del)); await deleteDoc(doc(db, "branding", "ann_" + t.dataset.del)); loadAnn(); }
   } catch (err) { flash("Error: " + err.message, false); }
 };
 
@@ -1097,7 +1139,20 @@ async function loadCfg() {
   try { videos = JSON.parse(c.homeVideos || "[]"); } catch { videos = []; }
   showVideos();
   $("c_yt").value = c.youtubeChannel || ""; $("c_ai").value = c.aiUrl || ""; $("c_aig").value = c.aiGoogleUrl || ""; $("c_link").value = c.appLink || "";
+  $("u_ver").value = c.latestVersion || ""; $("u_must").checked = !!c.minVersion;
+  $("u_info").textContent = c.minVersion ? `Zaroori: ${c.minVersion} se purani app band hai.` : c.latestVersion ? `${String(c.latestAt || "").slice(0, 10)} ko likha gaya.` : "Abhi koi ittila nahi.";
 }
+$("u_save").onclick = async () => {
+  const v = $("u_ver").value.trim(), must = $("u_must").checked;
+  if (v && !/^\d+\.\d+\.\d+$/.test(v)) return flash("Version aise likhein: 0.33.0", false);
+  if (must && !v) return flash("Zaroori update ke liye version likhein.", false);
+  if (must && !confirm(`${v} se purani app HAR user ke phone par band ho jayegi. Kya ${v} Play Store par live hai aur aap pakka karna chahte hain?`)) return;
+  const same = v && v === appCfg.latestVersion && appCfg.latestAt;
+  try {
+    await setDoc(doc(db, "config", "app"), { latestVersion: v, latestAt: v ? (same ? appCfg.latestAt : new Date().toISOString()) : "", minVersion: must ? v : "" }, { merge: true });
+    flash(v ? "Update ki ittila save ho gayi ✅" : "Update ki ittila hata di ✅"); loadCfg();
+  } catch (err) { flash("Save nahi hui: " + err.message, false); }
+};
 $("c_save").onclick = async () => {
   const yt = $("c_yt").value.trim(), ai = $("c_ai").value.trim().replace(/\/+$/, ""), link = $("c_link").value.trim(), aig = $("c_aig").value.trim();
   if (link && !/^https:\/\/\S+$/.test(link)) return flash("App ka link https:// se shuru ho.", false);
