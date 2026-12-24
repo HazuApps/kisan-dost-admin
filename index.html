@@ -568,6 +568,9 @@
         <h2 id="promoFormTitle">Nayi promotion (Home slider)</h2>
         <p class="muted">App ke Home par rates ke neeche ye slides chalti hain, "اشتہار" likha hota hai. Tasveer khud chhoti ho kar save hoti hai (free).</p>
         <div class="grid">
+          <div class="full"><label>Kis ki promotion hai? (dukan ya broker ka naam likhein, list se chunein)</label>
+            <input id="p_owner" list="p_owners" autocomplete="off" placeholder="Misal: Qayyum Trader"><datalist id="p_owners"></datalist>
+            <div id="p_ownerInfo" class="muted" style="margin-top:4px"></div></div>
           <div class="full"><label>Heading * (e.g. Al-Madina Khaad Store – DAP sasti)</label><input id="p_title" maxlength="60"></div>
           <div class="full"><label>Chhota text (offer, pata)</label><input id="p_body" maxlength="200"></div>
           <div><label>Phone</label><input id="p_phone"></div>
@@ -1019,7 +1022,7 @@ async function loadShops() {
   $("sh_rows").innerHTML = shops.map(x => `<tr><td>${esc(x.name)}${x.verified ? " ✔️" : ""}</td><td>${esc(SHOP_CATS[x.category] || x.category)}</td>
     <td>${esc(name(DISTRICTS, x.districtId)[2] || "")}</td><td>${esc(x.phone)}</td>
     <td><span class="pill ${x.active === false ? "off" : ""}">${x.active === false ? "Hidden" : "Active"}</span></td>
-    <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`).join("")
+    <td><button class="btn sm" data-shpro="${x.id}">📣 Promotion mein lagayen</button> <button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`).join("")
     || `<tr><td colspan="6" class="muted">Abhi koi dukan nahi.</td></tr>`;
 }
 function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr","sh_note","sh_lat","sh_lng"].forEach(i => $(i).value = ""); $("sh_hwa").value = "yes";
@@ -1027,6 +1030,7 @@ function resetShop() { editShop = null; ["sh_name","sh_phone","sh_wa","sh_addr",
 $("sh_cancel").onclick = resetShop;
 $("sh_rows").onclick = async (e) => {
   const t = e.target;
+  if (t.dataset.shpro) return shopPromo(shops.find(y => y.id === t.dataset.shpro));
   if (t.dataset.edit) {
     const x = shops.find(y => y.id === t.dataset.edit); editShop = x.id;
     $("sh_name").value = x.name || ""; $("sh_cat").value = x.category || "other"; $("sh_district").value = x.districtId || "";
@@ -1817,8 +1821,9 @@ function readPlace(text) {
 const rangeText = (x) => x.km > 0 ? `${x.km} km<br><span class="muted">${esc(nearTown(x.lat, x.lng))}</span>` : "Poora Pakistan";
 // The question under every promotion form. get() = fields to save, or null (and a message).
 function rangeBox(id) {
-  const box = $(id); let pick = "20", fixed = null;
+  const box = $(id); let pick = "20", fixed = null, who = "";
   box.innerHTML = `<div class="rg_place"><label>Dukan ki jagah * (Google Maps ka link, ya shehar ka naam)</label><input class="rg_in" list="rg_towns" autocomplete="off" placeholder="Link paste karein, ya Depalpur"></div>
+    <div class="rg_auto hide" style="background:#e8f5e9;border-radius:10px;padding:10px 12px">📍 <span class="rg_who"></span> <button type="button" class="btn sec sm" data-rgown="1">Jagah khud likhein</button></div>
     <label style="margin-top:12px;font-weight:700">Kitne kilometer tak dikhani hai?</label>
     <div class="chips rg_chips" role="group">${[["10", "10 km"], ["20", "20 km"], ["30", "30 km"], ["50", "50 km"], ["own", "Custom"], ["all", "Poora Pakistan"]].map(([v, n]) => `<button type="button" class="btn sec sm" data-km="${v}">${n}</button>`).join(" ")}</div>
     <div class="rg_own hide" style="margin-top:8px"><input class="rg_num" type="number" min="1" max="500" value="25" style="width:110px;display:inline-block"> km <span class="muted">1 se 500 tak koi bhi number likhein</span></div>
@@ -1829,6 +1834,8 @@ function rangeBox(id) {
   function show() {
     box.querySelectorAll("[data-km]").forEach(b => { const on = b.dataset.km === pick; b.classList.toggle("sec", !on); b.setAttribute("aria-pressed", on); b.style.cssText = on ? "background:#2e7d32;color:#fff;border-color:#2e7d32" : ""; });
     q(".rg_own").classList.toggle("hide", pick !== "own"); q(".rg_place").classList.toggle("hide", pick === "all" || !!fixed);
+    q(".rg_auto").classList.toggle("hide", pick === "all" || !fixed);
+    if (fixed) q(".rg_who").innerHTML = `Location khud aa gayi: <b>${esc(nearTown(fixed.lat, fixed.lng))}</b>${who ? ` (${esc(who)} ne khud di thi)` : ""}`;
     const p = place(), k = kmNow();
     q(".rg_say").innerHTML = pick === "all" ? "Poore Pakistan mein sab ko dikhegi."
       : !okKm(k) ? "Kilometer 1 se 500 tak likhein."
@@ -1836,16 +1843,21 @@ function rangeBox(id) {
       : `Dukan (<b>${esc(nearTown(p.lat, p.lng))}</b>) ke gird <b>${k} km</b> ke andar walon ko dikhegi. Bahar kisi ko nahi. <a href="${mapLink(p.lat, p.lng)}" target="_blank" rel="noopener">Map par dekhein</a>`;
   }
   box.addEventListener("input", show);
-  box.addEventListener("click", (e) => { const v = e.target.dataset.km; if (v) { pick = v; show(); if (v === "own") q(".rg_num").select(); } });
+  box.addEventListener("click", (e) => {
+    if (e.target.dataset.rgown) { q(".rg_in").value = `${fixed.lat}, ${fixed.lng}`; fixed = null; show(); q(".rg_in").select(); return; }
+    const v = e.target.dataset.km; if (v) { pick = v; show(); if (v === "own") q(".rg_num").select(); } });
   return {
     // x = saved promotion, at = known place of a broker
-    set(x, at) {
-      fixed = at || null; q(".rg_num").value = 25;
+    set(x, at, name) {
+      // A place typed by hand for this promotion stays.
+      fixed = at && (!x || typeof x.lat !== "number" || kmBetween(x.lat, x.lng, at.lat, at.lng) < 0.05) ? at : null; who = name || ""; q(".rg_num").value = 25;
       q(".rg_in").value = x && typeof x.lat === "number" ? `${x.lat}, ${x.lng}` : "";
       pick = !x ? "20" : !(x.km > 0) ? "all" : ["10", "20", "30", "50"].includes(String(x.km)) ? String(x.km) : "own";
       if (pick === "own") q(".rg_num").value = x.km;
       show();
     },
+    // Another shop/broker was chosen: only the place changes, not the km.
+    place(at, name) { fixed = at || null; who = name || ""; q(".rg_in").value = ""; show(); },
     get() {
       if (pick === "all") return {};
       const k = kmNow(), p = place();
@@ -1861,6 +1873,53 @@ const pRange = rangeBox("p_range"), bpRange = rangeBox("bp_range");
 const brokerAt = (b) => typeof b.lat === "number" && typeof b.lng === "number" ? { lat: b.lat, lng: b.lng }
   : typeof b.mandiLat === "number" && typeof b.mandiLng === "number" ? { lat: b.mandiLat, lng: b.mandiLng } : null;
 
+// ---------- promotion: kis ki hai ----------
+let pOwner = null; // { kind: "broker" | "shop", x }
+const ownerName = (o) => o.kind === "broker" ? o.x.firm || o.x.name || "" : o.x.name || "";
+const ownerAt = (o) => o.kind === "broker" ? brokerAt(o.x) : typeof o.x.lat === "number" && typeof o.x.lng === "number" ? { lat: o.x.lat, lng: o.x.lng } : null;
+function ownerList() {
+  const seen = {};
+  return [...shops.filter(x => x.active !== false).map(x => ({ kind: "shop", x })), ...brokers.filter(x => x.active !== false).map(x => ({ kind: "broker", x }))].map(o => {
+    let label = `${ownerName(o)} (${[o.kind === "shop" ? "dukan" : "broker", o.x.tehsil || name(DISTRICTS, o.x.districtId)[2]].filter(Boolean).join(", ")})`;
+    seen[label] = (seen[label] || 0) + 1; if (seen[label] > 1) label += " " + (o.x.phone || seen[label]);
+    return { ...o, label };
+  });
+}
+function fillOwners() { $("p_owners").innerHTML = ownerList().map(o => `<option value="${esc(o.label)}">`).join(""); }
+function ownerNote() {
+  const o = pOwner;
+  $("p_ownerInfo").textContent = !o ? "Dukan ya broker app mein nahi hai to khali chhor dein, sab kuch khud likhein."
+    : ownerAt(o) ? "" : `${ownerName(o)} ne apni location nahi di. Neeche jagah khud likhein.`;
+}
+function chooseOwner(o) {
+  pOwner = o; ownerNote();
+  if (!o) return pRange.place(null);
+  const x = o.x;
+  $("p_owner").value = (ownerList().find(y => y.kind === o.kind && y.x.id === x.id) || {}).label || ownerName(o);
+  $("p_title").value = ownerName(o).slice(0, 60);
+  $("p_body").value = (o.kind === "broker" ? ["Broker", brokerWhere(x).split(" + ")[0]].filter(Boolean).join(", ") : x.address || "").slice(0, 200);
+  $("p_phone").value = x.phone || ""; $("p_wa").value = x.hasWhatsapp === false ? "" : x.whatsapp || "";
+  pRange.place(ownerAt(o), ownerName(o));
+}
+$("p_owner").onfocus = fillOwners;
+$("p_owner").oninput = () => {
+  const v = $("p_owner").value.trim(), o = ownerList().find(y => y.label === v);
+  if (o) chooseOwner(o); else if (pOwner) chooseOwner(null);
+};
+$("p_owner").onchange = () => { if ($("p_owner").value.trim() && !pOwner) $("p_ownerInfo").textContent = "Ye naam list mein nahi mila. List se chunein, ya khali chhor kar neeche khud likhein."; };
+// The shop / broker of a saved promotion.
+function promoOwner(p) {
+  const b = p.brokerUid && brokers.find(y => y.id === p.brokerUid); if (b) return { kind: "broker", x: b };
+  const h = p.shopId && shops.find(y => y.id === p.shopId); return h ? { kind: "shop", x: h } : null;
+}
+// Button in the list of shops: a new promotion, or the running one.
+function shopPromo(x) {
+  const d = today(), old = promos.find(p => p.shopId === x.id && p.active !== false && (!p.endDate || p.endDate >= d));
+  openTab("promo");
+  if (old) { openPromo(old); return flash("Is dukan ki promotion pehle se lagi hai, yahan badal lein."); }
+  resetPromo(); chooseOwner({ kind: "shop", x });
+}
+
 // A broker's running or coming promotion (promotions are loaded before the brokers).
 function brokerPromo(uid) { const d = today(); return promos.find(p => p.brokerUid === uid && p.active !== false && (!p.endDate || p.endDate >= d)); }
 let bpBroker = null, bpImg = "";
@@ -1870,7 +1929,7 @@ function bpOpen(b) {
   $("bp_name").textContent = b.firm || b.name; $("bp_title").value = b.firm || b.name;
   $("bp_body").value = ["Broker", brokerWhere(b).split(" + ")[0]].filter(Boolean).join(", ");
   $("bp_start").value = today(); $("bp_end").value = new Date(Date.now() + 7 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
-  bpRange.set(null, brokerAt(b));
+  bpRange.set(null, brokerAt(b), b.firm || b.name);
   $("bp_card").classList.remove("hide"); $("bp_card").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 $("bp_cancel").onclick = bpClose;
@@ -2144,21 +2203,28 @@ async function loadPromos() {
   }).join("") || `<tr><td colspan="6" class="muted">Abhi koi promotion nahi.</td></tr>`;
 }
 function resetPromo() { editPromo = null; promoImg = ""; ["p_title","p_body","p_phone","p_wa","p_end","p_img"].forEach(i => $(i).value = "");
-  $("p_start").value = today(); $("p_order").value = 1; $("p_active").checked = true; pRange.set(null); showPromoImg();
+  $("p_start").value = today(); $("p_order").value = 1; $("p_active").checked = true; pOwner = null; $("p_owner").value = ""; ownerNote(); pRange.set(null); showPromoImg();
   $("promoFormTitle").textContent = "Nayi promotion (Home slider)"; $("p_cancel").classList.add("hide"); }
 resetPromo();
 $("p_cancel").onclick = resetPromo;
+function openPromo(x) {
+  editPromo = x.id; pOwner = promoOwner(x); fillOwners(); ownerNote();
+  $("p_owner").value = pOwner ? (ownerList().find(y => y.kind === pOwner.kind && y.x.id === pOwner.x.id) || {}).label || ownerName(pOwner) : "";
+  $("p_title").value = x.title || ""; $("p_body").value = x.body || ""; $("p_phone").value = x.phone || ""; $("p_wa").value = x.whatsapp || "";
+  $("p_start").value = x.startDate || ""; $("p_end").value = x.endDate || ""; $("p_order").value = x.order ?? 1;
+  $("p_active").checked = x.active !== false; pRange.set(x, pOwner && ownerAt(pOwner), pOwner && ownerName(pOwner)); promoImg = x.image || ""; $("p_img").value = ""; showPromoImg();
+  $("promoFormTitle").textContent = "Edit promotion"; $("p_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
+}
 $("p_rows").onclick = async (e) => {
   const t = e.target;
-  if (t.dataset.edit) {
-    const x = promos.find(y => y.id === t.dataset.edit); editPromo = x.id;
-    $("p_title").value = x.title || ""; $("p_body").value = x.body || ""; $("p_phone").value = x.phone || ""; $("p_wa").value = x.whatsapp || "";
-    $("p_start").value = x.startDate || ""; $("p_end").value = x.endDate || ""; $("p_order").value = x.order ?? 1;
-    $("p_active").checked = x.active !== false; pRange.set(x); promoImg = x.image || ""; $("p_img").value = ""; showPromoImg();
-    $("promoFormTitle").textContent = "Edit promotion"; $("p_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  if (t.dataset.edit) openPromo(promos.find(y => y.id === t.dataset.edit));
   if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "promotions", t.dataset.del)); loadPromos(); } catch (err) { flash("Error: " + err.message, false); } }
 };
+// Whose promotion. A removed shop/broker that is no longer in the list keeps its link while nothing was chosen.
+function ownerIds() {
+  if (pOwner) return pOwner.kind === "broker" ? { brokerUid: pOwner.x.id } : { brokerUid: "", shopId: pOwner.x.id };
+  const old = promos.find(x => x.id === editPromo); return { brokerUid: old && !promoOwner(old) ? old.brokerUid || "" : "" };
+}
 $("p_save").onclick = async () => {
   const title = $("p_title").value.trim();
   if (!title) return flash("Heading lazmi hai.", false);
@@ -2167,10 +2233,10 @@ $("p_save").onclick = async () => {
   const range = pRange.get(); if (!range) return;
   const data = { title, body: $("p_body").value.trim(), phone: $("p_phone").value.trim(), whatsapp: $("p_wa").value.trim(),
     startDate: st, endDate: en, order: parseInt($("p_order").value, 10) || 0, active: $("p_active").checked,
-    image: promoImg, brokerUid: (promos.find(x => x.id === editPromo) || {}).brokerUid || "", ...range, updatedAt: new Date().toISOString() };
+    image: promoImg, ...ownerIds(), ...range, updatedAt: new Date().toISOString() };
   try {
     if (editPromo) await setDoc(doc(db, "promotions", editPromo), data); else await addDoc(collection(db, "promotions"), data);
-    flash("Promotion save ho gayi ✅"); resetPromo(); loadPromos();
+    flash("Promotion save ho gayi ✅"); resetPromo(); await loadPromos(); loadBrokers();
   } catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
 </script>
