@@ -389,6 +389,7 @@
           <div class="full"><label>Chhota text</label><input id="bp_body" maxlength="120"></div>
           <div class="full"><label>Tasveer (marzi hai; lambi 2:1 behtar). Khali = baghair tasveer</label><input id="bp_img" type="file" accept="image/*">
             <img id="bp_prev" alt="" style="display:none;max-width:100%;max-height:180px;border-radius:12px;margin-top:8px"></div>
+          <div class="full" id="bp_range"></div>
           <div><label>Kab se</label><input id="bp_start" type="date"></div>
           <div><label>Kab tak (khali = hamesha)</label><input id="bp_end" type="date"></div>
         </div>
@@ -575,6 +576,7 @@
           <div><label>Khatam (date, khali = hamesha)</label><input id="p_end" type="date"></div>
           <div><label>Tarteeb (1 = pehle)</label><input id="p_order" type="number" value="1"></div>
           <div><label><input id="p_active" type="checkbox" checked style="width:auto"> Active (chal rahi ho)</label></div>
+          <div class="full" id="p_range"></div>
           <div class="full"><label>Tasveer (wide/lambi tasveer behtar, 2:1)</label><input id="p_img" type="file" accept="image/*"></div>
           <div class="full"><img id="p_preview" style="display:none;max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--line)">
             <div id="p_imgInfo" class="muted"></div>
@@ -583,7 +585,7 @@
         <div class="row"><button id="p_save" class="btn">Save</button><button id="p_cancel" class="btn sec hide">Cancel edit</button></div>
       </div>
       <div class="card"><h2>Promotions</h2>
-        <div class="tablewrap"><table><thead><tr><th>Tasveer</th><th>Heading</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody id="p_rows"></tbody></table></div>
+        <div class="tablewrap"><table><thead><tr><th>Tasveer</th><th>Heading</th><th>Kahan tak</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody id="p_rows"></tbody></table></div>
       </div>
     </section>
     </main>
@@ -1793,6 +1795,72 @@ $("br_rq").onclick = async (e) => {
     try { await deleteDoc(doc(db, "broker_requests", t.dataset.brno)); loadBrokers(); } catch (err) { flash("Error: " + err.message, false); }
   }
 };
+// ---------- promotion: kitne km tak ----------
+const TOWNS = [["Abbottabad",34.1688,73.2215],["Abdul Hakim",30.553,72.128],["Ahmadpur East",29.143,71.258],["Alipur",29.382,70.911],["Alipur Chatha",32.267,73.815],["Allai",34.83,73.06],["Arifwala",30.291,73.066],["Astore",35.366,74.857],["Attock",33.7667,72.3667],["Awaran",26.456,65.231],["Badin",24.656,68.837],["Badomalhi",31.99,74.664],["Bagh",33.981,73.776],["Bahawalnagar",29.998,73.253],["Bahawalpur",29.398,71.675],["Bajaur",34.68,71.53],["Bannu",32.9889,70.6056],["Barkhan",29.897,69.525],["Basirpur",30.578,73.839],["Batagram",34.678,73.023],["Bhakkar",31.627,71.065],["Bhalwal",32.266,72.898],["Bhimber",32.975,74.079],["Buner",34.51,72.48],["Burewala",30.167,72.65],["Central Dir",34.99,71.86],["Chagai",28.888,64.406],["Chak Jhumra",31.568,73.183],["Chakwal",32.933,72.854],["Chaman",30.921,66.451],["Charsadda",34.1453,71.7308],["Chichawatni",30.53,72.692],["Chiniot",31.721,72.978],["Chishtian",29.797,72.858],["Choa Saidan Shah",32.72,72.986],["Chunian",30.966,73.979],["Dadu",26.7319,67.775],["Daska",32.324,74.35],["Depalpur",30.67,73.653],["Dera Bugti",29.03,69.15],["Dera Ghazi Khan",30.046,70.64],["Dera Ismail Khan",31.8314,70.9019],["Diamer",35.42,74.1],["Dinga",32.641,73.72],["Duki",30.153,68.572],["Dunyapur",29.803,71.743],["Eminabad",32.042,74.26],["Faisalabad",31.416,73.09],["Farooqabad",31.75,73.8],["Fatehpur",31.178,71.205],["Fort Abbas",29.193,72.855],["Ghakhar Mandi",32.303,74.146],["Ghanche",35.16,76.33],["Ghizer",36.17,73.76],["Ghotki",28.006,69.316],["Gilgit",35.9208,74.308],["Gojra",31.149,72.683],["Gujar Khan",33.254,73.304],["Gujranwala",32.156,74.187],["Gujrat",32.574,74.075],["Gwadar",25.1264,62.3225],["Hafizabad",32.071,73.688],["Hangu",33.531,71.059],["Haripur",33.9946,72.9106],["Harnai",30.1,67.94],["Haroonabad",29.612,73.138],["Hasan Abdal",33.82,72.69],["Hasilpur",29.692,72.546],["Hattian Bala",34.17,73.74],["Haveli",33.88,74.09],["Haveli Lakha",30.451,73.694],["Hazro",33.91,72.492],["Hub",25.05,66.89],["Hujra Shah Muqeem",30.742,73.823],["Hunza",36.31,74.62],["Hyderabad",25.396,68.3578],["Islamabad",33.6844,73.0479],["Jacobabad",28.2769,68.4514],["Jafarabad",28.37,68.35],["Jahanian",30.039,71.817],["Jalalpur Jattan",32.641,74.206],["Jalalpur Pirwala",29.505,71.222],["Jampur",29.642,70.595],["Jamshoro",25.43,68.28],["Jaranwala",31.333,73.419],["Jauharabad",32.29,72.282],["Jhal Magsi",28.61,67.49],["Jhang",31.27,72.317],["Jhelum",32.934,73.731],["Kabirwala",30.405,71.863],["Kacha Khuh",30.395,72.13],["Kachhi",29.47,67.65],["Kahror Pacca",29.624,71.914],["Kalat",29.027,66.59],["Kalurkot",32.155,71.266],["Kamalia",30.727,72.646],["Kamoke",31.975,74.223],["Kanganpur",30.765,74.123],["Karachi Central",24.93,67.04],["Karachi East",24.9,67.1],["Karachi South",24.86,67.01],["Karachi West",24.95,66.98],["Karak",33.116,71.093],["Karezat",30.62,67.3],["Kashmore",28.245,69.18],["Kassowal",30.48,72.53],["Kasur",31.119,74.45],["Keamari",24.83,66.97],["Kech",26.0023,63.044],["Khairpur",27.5295,68.7592],["Khairpur Tamewali",29.581,72.238],["Khanewal",30.302,71.932],["Khanpur",28.647,70.657],["Kharan",28.583,65.416],["Kharmang",34.93,76.05],["Khudian",30.99,74.28],["Khushab",32.2967,72.3525],["Khuzdar",27.8,66.6167],["Khyber",34.0,71.35],["Kohat",33.5869,71.4429],["Kohlu",29.896,69.253],["Kolai-Palas",35.03,73.15],["Korangi",24.83,67.13],["Kot Addu",30.469,70.967],["Kot Chutta",29.883,70.65],["Kot Lakhpat",31.465,74.34],["Kot Momin",32.188,73.03],["Kot Radha Kishan",31.171,74.101],["Kotli",33.518,73.902],["Kurram",33.8996,70.1012],["Lahore",31.558,74.351],["Lahore (Multan Road)",31.47,74.26],["Lahore (Singhpura)",31.583,74.36],["Lakki Marwat",32.607,70.911],["Lala Musa",32.701,73.957],["Lalian",31.825,72.801],["Larkana",27.557,68.2264],["Lasbela",25.807,66.622],["Layyah",30.961,70.939],["Liaquatpur",28.935,70.945],["Lodhran",29.534,71.632],["Loralai",30.3705,68.598],["Lower Chitral",35.851,71.786],["Lower Dir",34.84,71.84],["Lower Kohistan",35.03,72.95],["Lower South Waziristan",32.3,69.57],["Mailsi",29.801,72.174],["Malakand",34.6178,71.9725],["Malakwal",32.554,73.213],["Malir",24.95,67.2],["Mamu Kanjan",30.83,72.799],["Manawala",31.588,73.689],["Mandi Bahauddin",32.587,73.491],["Mansehra",34.33,73.2],["Mardan",34.1986,72.0404],["Mastung",29.7997,66.8455],["Matiari",25.597,68.446],["Mian Channu",30.441,72.357],["Mianwali",32.578,71.528],["Minchinabad",30.164,73.569],["Mirpur",33.148,73.751],["Mirpur Khas",25.5276,69.0111],["Mitha Tiwana",32.245,72.106],["Mohmand",34.33,71.4],["Multan",30.197,71.478],["Muridke",31.803,74.258],["Murree",33.907,73.3943],["Musakhel",30.86,69.82],["Muzaffarabad",34.37,73.471],["Muzaffargarh",30.073,71.194],["Nagar",36.26,74.7],["Nankana Sahib",31.45,73.707],["Narang Mandi",31.904,74.516],["Narowal",32.102,74.873],["Nasirabad",28.547,68.223],["Naushahro Feroze",26.8401,68.1227],["Neelum",34.58,73.9],["North Waziristan",33.0,70.07],["Nowshera",34.0153,71.9747],["Nowshera Virkan",31.963,73.971],["Nushki",29.555,66.022],["Okara",30.81,73.452],["Orakzai",33.67,70.96],["Pakpattan",30.343,73.389],["Panjgur",26.964,64.094],["Pasrur",32.263,74.663],["Pattoki",31.02,73.853],["Peshawar",34.0151,71.5249],["Phool Nagar",31.202,73.949],["Phularwan",32.36,73.0],["Pinanwal",32.6,73.2],["Pindi Bhattian",31.898,73.273],["Piplan",32.285,71.36],["Pir Mahal",30.767,72.435],["Pishin",30.581,66.995],["Poonch",33.8578,73.7604],["Qadirpur Raan",30.292,71.672],["Qambar Shahdadkot",27.586,68.001],["Qila Didar Singh",32.135,74.01],["Qila Saifullah",30.7,68.36],["Qilla Abdullah",30.73,66.66],["Quaidabad",32.33,71.917],["Quetta",30.1798,66.975],["Rahim Yar Khan",28.42,70.303],["Raiwind",31.249,74.215],["Rajanpur",29.104,70.33],["Rawalpindi",33.597,73.048],["Renala Khurd",30.879,73.599],["Sadiqabad",28.309,70.127],["Safdarabad",31.67,73.55],["Sahiwal",30.666,73.102],["Sambrial",32.478,74.353],["Samundri",31.063,72.955],["Sanghar",26.0465,68.9481],["Sangla Hill",31.717,73.383],["Sarai Alamgir",32.905,73.755],["Sargodha",32.086,72.674],["Shah Jiwana",31.52,72.17],["Shaheed Benazirabad",26.2442,68.41],["Shakargarh",32.264,75.16],["Shangla",34.9014,72.6439],["Shehr Sultan",29.575,71.022],["Sheikhupura",31.713,73.986],["Sherani",31.3,69.85],["Shigar",35.42,75.73],["Shikarpur",27.9556,68.6382],["Shorkot",30.83,72.08],["Shujabad",29.881,71.293],["Sialkot",32.493,74.531],["Sibi",29.543,67.877],["Sillanwali",31.825,72.541],["Skardu",35.2971,75.6333],["Sohbatpur",28.52,68.54],["Sudhnoti",33.715,73.686],["Sujawal",24.606,68.071],["Sukheke",31.865,73.509],["Sukkur",27.7052,68.8574],["Surab",28.49,66.26],["Swabi",34.12,72.47],["Swat",34.77,72.36],["Talagang",32.928,72.416],["Tandlianwala",31.034,73.133],["Tando Allahyar",25.46,68.719],["Tando Muhammad Khan",25.123,68.535],["Tank",32.217,70.383],["Taunsa",30.7043,70.6505],["Taunsa Sharif",30.704,70.651],["Tharparkar",24.74,69.8],["Thatta",24.7461,67.9243],["Toba Tek Singh",30.971,72.483],["Torghar",34.62,72.93],["Umerkot",25.3616,69.7363],["Upper Chitral",36.27,72.25],["Upper Dir",35.2058,71.8761],["Upper Kohistan",35.29,73.29],["Upper South Waziristan",32.45,69.85],["Upper Swat",34.93,72.47],["Usta Muhammad",28.18,68.04],["Vehari",30.044,72.356],["Warburton",31.55,73.83],["Washuk",27.73,64.79],["Wazirabad",32.443,74.12],["Yazman",29.121,71.745],["Zhob",31.3417,69.4486],["Ziarat",30.382,67.725]];
+function kmBetween(a, b, c, d) {
+  const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+const nearTown = (la, lo) => TOWNS.reduce((m, t) => { const k = kmBetween(la, lo, t[1], t[2]); return k < m[1] ? [t[0], k] : m; }, ["", 1e9])[0];
+// Google Maps ka poora link, "30.67, 73.65", ya shehar ka naam -> {lat, lng}; warna {err}.
+function readPlace(text) {
+  let t = String(text || "").trim(); if (!t) return { err: "" };
+  const town = TOWNS.find(x => x[0].toLowerCase() === t.toLowerCase()); if (town) return { lat: town[1], lng: town[2] };
+  if (/goo\.gl\//i.test(t)) return { err: "Chhota link nahi chalta. Isay browser mein kholein, phir upar address bar ka poora link copy karein. Ya sirf shehar ka naam likhein." };
+  try { t = decodeURIComponent(t); } catch (e) {}
+  const N = "(-?\\d{1,3}\\.\\d+)", m = t.match(new RegExp("!3d" + N + "!4d" + N)) || t.match(new RegExp("[?&](?:q|query|ll|destination|center)=(?:loc:)?" + N + ",[\\s+]*" + N))
+    || t.match(new RegExp("@" + N + "," + N)) || t.match(new RegExp("(?:^|/)" + N + ",[\\s+]*" + N));
+  if (!m) return { err: "Jagah nahi mili. Google Maps ka poora link, ya list se shehar ka naam likhein." };
+  const lat = +m[1], lng = +m[2];
+  return lat > 22 && lat < 38 && lng > 60 && lng < 78 ? { lat, lng } : { err: "Ye jagah Pakistan se bahar hai." };
+}
+const rangeText = (x) => x.km > 0 ? `${x.km} km<br><span class="muted">${esc(nearTown(x.lat, x.lng))}</span>` : "Poora Pakistan";
+// The question under every promotion form. get() = fields to save, or null (and a message).
+function rangeBox(id) {
+  const box = $(id); let pick = "20", fixed = null;
+  box.innerHTML = `<div class="rg_place"><label>Dukan ki jagah * (Google Maps ka link, ya shehar ka naam)</label><input class="rg_in" list="rg_towns" autocomplete="off" placeholder="Link paste karein, ya Depalpur"></div>
+    <label style="margin-top:12px;font-weight:700">Kitne kilometer tak dikhani hai?</label>
+    <div class="chips rg_chips" role="group">${[["10", "10 km"], ["20", "20 km"], ["30", "30 km"], ["50", "50 km"], ["own", "Custom"], ["all", "Poora Pakistan"]].map(([v, n]) => `<button type="button" class="btn sec sm" data-km="${v}">${n}</button>`).join(" ")}</div>
+    <div class="rg_own hide" style="margin-top:8px"><input class="rg_num" type="number" min="1" max="500" value="25" style="width:110px;display:inline-block"> km <span class="muted">1 se 500 tak koi bhi number likhein</span></div>
+    <p class="rg_say" style="background:#e8f5e9;border-radius:10px;padding:10px 12px;margin:10px 0 0"></p>`;
+  const q = (c) => box.querySelector(c), place = () => fixed || readPlace(q(".rg_in").value);
+  const kmNow = () => pick === "own" ? Number(q(".rg_num").value) : Number(pick);
+  const okKm = (k) => Number.isInteger(k) && k >= 1 && k <= 500;
+  function show() {
+    box.querySelectorAll("[data-km]").forEach(b => { const on = b.dataset.km === pick; b.classList.toggle("sec", !on); b.setAttribute("aria-pressed", on); b.style.cssText = on ? "background:#2e7d32;color:#fff;border-color:#2e7d32" : ""; });
+    q(".rg_own").classList.toggle("hide", pick !== "own"); q(".rg_place").classList.toggle("hide", pick === "all" || !!fixed);
+    const p = place(), k = kmNow();
+    q(".rg_say").innerHTML = pick === "all" ? "Poore Pakistan mein sab ko dikhegi."
+      : !okKm(k) ? "Kilometer 1 se 500 tak likhein."
+      : typeof p.lat !== "number" ? esc(p.err || "Pehle dukan ki jagah likhein.")
+      : `Dukan (<b>${esc(nearTown(p.lat, p.lng))}</b>) ke gird <b>${k} km</b> ke andar walon ko dikhegi. Bahar kisi ko nahi. <a href="${mapLink(p.lat, p.lng)}" target="_blank" rel="noopener">Map par dekhein</a>`;
+  }
+  box.addEventListener("input", show);
+  box.addEventListener("click", (e) => { const v = e.target.dataset.km; if (v) { pick = v; show(); if (v === "own") q(".rg_num").select(); } });
+  return {
+    // x = saved promotion, at = known place of a broker
+    set(x, at) {
+      fixed = at || null; q(".rg_num").value = 25;
+      q(".rg_in").value = x && typeof x.lat === "number" ? `${x.lat}, ${x.lng}` : "";
+      pick = !x ? "20" : !(x.km > 0) ? "all" : ["10", "20", "30", "50"].includes(String(x.km)) ? String(x.km) : "own";
+      if (pick === "own") q(".rg_num").value = x.km;
+      show();
+    },
+    get() {
+      if (pick === "all") return {};
+      const k = kmNow(), p = place();
+      if (!okKm(k)) { flash("Kilometer 1 se 500 tak likhein.", false); return null; }
+      if (typeof p.lat !== "number") { flash(p.err || "Dukan ki jagah lazmi hai (ya Poora Pakistan chunein).", false); return null; }
+      return { lat: p.lat, lng: p.lng, km: k };
+    },
+  };
+}
+document.body.insertAdjacentHTML("beforeend", `<datalist id="rg_towns">${TOWNS.map(x => `<option value="${esc(x[0])}">`).join("")}</datalist>`);
+const pRange = rangeBox("p_range"), bpRange = rangeBox("bp_range");
+// The place of a broker: his shop, else his mandi.
+const brokerAt = (b) => typeof b.lat === "number" && typeof b.lng === "number" ? { lat: b.lat, lng: b.lng }
+  : typeof b.mandiLat === "number" && typeof b.mandiLng === "number" ? { lat: b.mandiLat, lng: b.mandiLng } : null;
+
 // A broker's running or coming promotion (promotions are loaded before the brokers).
 function brokerPromo(uid) { const d = today(); return promos.find(p => p.brokerUid === uid && p.active !== false && (!p.endDate || p.endDate >= d)); }
 let bpBroker = null, bpImg = "";
@@ -1802,6 +1870,7 @@ function bpOpen(b) {
   $("bp_name").textContent = b.firm || b.name; $("bp_title").value = b.firm || b.name;
   $("bp_body").value = ["Broker", brokerWhere(b).split(" + ")[0]].filter(Boolean).join(", ");
   $("bp_start").value = today(); $("bp_end").value = new Date(Date.now() + 7 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  bpRange.set(null, brokerAt(b));
   $("bp_card").classList.remove("hide"); $("bp_card").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 $("bp_cancel").onclick = bpClose;
@@ -1813,9 +1882,10 @@ $("bp_save").onclick = async () => {
   const b = bpBroker, title = $("bp_title").value.trim(), st = $("bp_start").value, en = $("bp_end").value;
   if (!b) return; if (!title) return flash("Heading lazmi hai.", false);
   if (st && en && en < st) return flash("Kab tak ki date kab se se pehle nahi ho sakti.", false);
+  const range = bpRange.get(); if (!range) return;
   try {
     await addDoc(collection(db, "promotions"), { title, body: $("bp_body").value.trim(), phone: b.phone || "", whatsapp: b.hasWhatsapp === false ? "" : (b.whatsapp || ""),
-      startDate: st, endDate: en, order: 1, active: true, image: bpImg, brokerUid: b.id, updatedAt: new Date().toISOString() });
+      startDate: st, endDate: en, order: 1, active: true, image: bpImg, brokerUid: b.id, ...range, updatedAt: new Date().toISOString() });
     bpClose(); flash("Promotion lag gayi ✅ (Promotions mein badal ya hata sakte hain)"); await loadPromos(); loadBrokers();
   } catch (err) { flash("Save nahi hui: " + err.message, false); }
 };
@@ -2025,7 +2095,6 @@ $("rr_rows").onclick = async (e) => {
   }
 };
 
-// ---------- promotions ----------
 let promos = [], editPromo = null, promoImg = "";
 // Shrinks a picture to a small JPEG data URL (Firestore doc limit is 1 MB).
 function shrinkImage(file) {
@@ -2068,13 +2137,14 @@ async function loadPromos() {
     const live = x.active !== false && (!x.startDate || x.startDate <= t) && (!x.endDate || x.endDate >= t);
     return `<tr><td>${x.image ? `<img src="${esc(x.image)}" style="height:44px;border-radius:6px">` : "—"}</td>
     <td><b>${esc(x.title)}</b><br><span class="muted">${esc(x.body || "")}</span></td>
+    <td>${rangeText(x)}</td>
     <td>${esc(x.startDate || "…")} → ${esc(x.endDate || "…")}</td>
     <td><span class="pill ${live ? "" : "off"}">${live ? "Chal rahi" : "Band"}</span></td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-edit="${x.id}">Edit</button> <button class="btn red sm" data-del="${x.id}">Delete</button></td></tr>`;
-  }).join("") || `<tr><td colspan="5" class="muted">Abhi koi promotion nahi.</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">Abhi koi promotion nahi.</td></tr>`;
 }
 function resetPromo() { editPromo = null; promoImg = ""; ["p_title","p_body","p_phone","p_wa","p_end","p_img"].forEach(i => $(i).value = "");
-  $("p_start").value = today(); $("p_order").value = 1; $("p_active").checked = true; showPromoImg();
+  $("p_start").value = today(); $("p_order").value = 1; $("p_active").checked = true; pRange.set(null); showPromoImg();
   $("promoFormTitle").textContent = "Nayi promotion (Home slider)"; $("p_cancel").classList.add("hide"); }
 resetPromo();
 $("p_cancel").onclick = resetPromo;
@@ -2084,7 +2154,7 @@ $("p_rows").onclick = async (e) => {
     const x = promos.find(y => y.id === t.dataset.edit); editPromo = x.id;
     $("p_title").value = x.title || ""; $("p_body").value = x.body || ""; $("p_phone").value = x.phone || ""; $("p_wa").value = x.whatsapp || "";
     $("p_start").value = x.startDate || ""; $("p_end").value = x.endDate || ""; $("p_order").value = x.order ?? 1;
-    $("p_active").checked = x.active !== false; promoImg = x.image || ""; $("p_img").value = ""; showPromoImg();
+    $("p_active").checked = x.active !== false; pRange.set(x); promoImg = x.image || ""; $("p_img").value = ""; showPromoImg();
     $("promoFormTitle").textContent = "Edit promotion"; $("p_cancel").classList.remove("hide"); window.scrollTo({ top: 0, behavior: "smooth" });
   }
   if (t.dataset.del && confirm("Delete?")) { try { await deleteDoc(doc(db, "promotions", t.dataset.del)); loadPromos(); } catch (err) { flash("Error: " + err.message, false); } }
@@ -2094,9 +2164,10 @@ $("p_save").onclick = async () => {
   if (!title) return flash("Heading lazmi hai.", false);
   const st = $("p_start").value, en = $("p_end").value;
   if (st && en && en < st) return flash("Khatam ki date shuru se pehle nahi ho sakti.", false);
+  const range = pRange.get(); if (!range) return;
   const data = { title, body: $("p_body").value.trim(), phone: $("p_phone").value.trim(), whatsapp: $("p_wa").value.trim(),
     startDate: st, endDate: en, order: parseInt($("p_order").value, 10) || 0, active: $("p_active").checked,
-    image: promoImg, brokerUid: (promos.find(x => x.id === editPromo) || {}).brokerUid || "", updatedAt: new Date().toISOString() };
+    image: promoImg, brokerUid: (promos.find(x => x.id === editPromo) || {}).brokerUid || "", ...range, updatedAt: new Date().toISOString() };
   try {
     if (editPromo) await setDoc(doc(db, "promotions", editPromo), data); else await addDoc(collection(db, "promotions"), data);
     flash("Promotion save ho gayi ✅"); resetPromo(); loadPromos();
