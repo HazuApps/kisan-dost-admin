@@ -43,6 +43,9 @@
   textarea { min-height:120px; resize:vertical; }
   .pop { display:flex; gap:12px; align-items:flex-start; background:#E9F4E5; border-radius:12px; padding:14px; margin:0; cursor:pointer; line-height:1.5; }
   .pop input { width:22px; height:22px; flex:none; margin:2px 0 0; accent-color:var(--g); } .pop b { color:#1d261d; font-size:15.5px; }
+  .poprow { display:flex; gap:14px; align-items:center; padding:12px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .poprow img { width:88px; height:66px; object-fit:cover; border-radius:10px; background:#E1F0DE; visibility:hidden; } .poprow .tx { flex:1; min-width:180px; line-height:1.5; }
+  .pill.wait { background:#FCF3DF; color:#8A5200; }
   #popView { position:fixed; inset:0; background:#0009; z-index:60; display:flex; align-items:center; justify-content:center; padding:20px; }
   #popView > div { background:#fff; border-radius:22px; width:320px; max-height:90vh; overflow:auto; position:relative; }
   #popView img { width:100%; max-height:300px; object-fit:contain; display:block; } #popView .x { position:absolute; top:10px; right:10px; width:42px; height:42px; border:0; border-radius:50%; background:#fff; font-size:20px; cursor:pointer; box-shadow:0 2px 8px #0004; }
@@ -109,8 +112,8 @@
       <button data-tab="promo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg><span>Promotions</span></button>
       <button data-tab="yt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M2 8a4 4 0 0 1 4 -4h12a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-12a4 4 0 0 1 -4 -4v-8" /><path d="M10 9l5 3l-5 3l0 -6" /></svg><span>YouTube</span></button>
       <button data-tab="guides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6l0 13" /><path d="M12 6l0 13" /><path d="M21 6l0 13" /></svg><span>Guides</span></button>
-      <button data-tab="ann"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" /></svg><span>Elaan</span></button>
-      <button data-tab="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 9h8" /><path d="M8 13h6" /><path d="M9 18h-3a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-3l-3 3l-3 -3" /></svg><span>Chalti line</span></button>
+      <button data-tab="pop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /><path d="M6 8h.01" /><path d="M9 8h.01" /></svg><span>Popup</span></button>
+      <button data-tab="ann"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" /></svg><span>Ghanti ke elaan</span></button>
       <div class="grp">Log</div>
       <button data-tab="brokers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></svg><span>Brokers</span><span id="brokerCount" class="pill" style="display:none"></span></button>
       <button data-tab="shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304" /><path d="M9 11v-5a3 3 0 0 1 6 0v5" /></svg><span>Dukanen</span></button>
@@ -186,27 +189,57 @@
     </section>
 
     <!-- ANNOUNCEMENTS -->
+    <section id="tab-pop" class="hide">
+      <div class="card">
+        <h2 id="popFormTitle">Naya popup</h2>
+        <p class="muted">App khulte hi bara sa samne aata hai. Baghair tick band karein to din mein aik dafa, kul 3 dafa. "Dobara na dikhayein" par tick ho to phir nahi. Kisi bhi cheez ka ho sakta hai: khabar, mela, offer, Eid Mubarak.</p>
+        <div class="grid">
+          <div class="full"><label>Title (Urdu) *</label><input id="pp_titleUr" class="urdu"></div>
+          <div class="full"><label>Detail (Urdu)</label><textarea id="pp_bodyUr" class="urdu"></textarea></div>
+          <div class="full"><label>Title (English) – optional</label><input id="pp_titleEn"></div>
+          <div class="full"><label>Detail (English) – optional</label><textarea id="pp_bodyEn"></textarea></div>
+          <div><label>Kab se (khali = abhi)</label><input id="pp_start" type="date"></div>
+          <div><label>Kab tak (khali = hamesha)</label><input id="pp_end" type="date"></div>
+          <div class="full"><label>"See details" button ka link (marzi)</label><input id="pp_link" placeholder="https://..."></div>
+          <div class="full"><label>Tasveer (marzi)</label><input id="pp_img" type="file" accept="image/*">
+            <div class="row" style="align-items:center"><img id="pp_prev" alt="" style="display:none;max-width:240px;border-radius:12px"><button id="pp_imgClear" class="btn sec sm hide" type="button">Tasveer hatayen</button></div></div>
+        </div>
+        <div class="row"><button id="pp_save" class="btn">Publish</button> <button id="pp_see" class="btn sec" type="button">Pehle dekhein</button> <button id="pp_cancel" class="btn sec hide" type="button">Cancel edit</button></div>
+        <p id="pp_note" class="muted hide">Edit se sirf ghalti theek hoti hai. Jo log band kar chuke hain unhein dobara nahi dikhega. Sab ko dikhana ho to naya popup banayein.</p>
+      </div>
+      <div class="card"><h2>Aap ke popup</h2><div id="pp_rows"></div></div>
+    </section>
+
+    <!-- BELL: announcements + one-line news -->
     <section id="tab-ann" class="hide">
       <div class="card">
         <h2>Naya elaan / نیا اعلان</h2>
+        <p class="muted">App ki ghanti 🔔 mein aata hai: title, aur dabane par detail.</p>
         <div class="grid">
           <div class="full"><label>Title (Urdu) *</label><input id="a_titleUr" class="urdu"></div>
           <div class="full"><label>Detail (Urdu)</label><textarea id="a_bodyUr" class="urdu"></textarea></div>
           <div class="full"><label>Title (English) – optional</label><input id="a_titleEn"></div>
           <div class="full"><label>Detail (English) – optional</label><textarea id="a_bodyEn"></textarea></div>
-          <label class="full pop"><input type="checkbox" id="a_popup"><span><b>Bara popup dikhayen</b><br>App khulte hi aaye. Baghair tick band karein to din mein aik dafa, kul 3 dafa. "Dobara na dikhayein" par tick ho to phir nahi.</span></label>
-          <div><label>Kab se (khali = abhi)</label><input id="a_start" type="date"></div>
-          <div><label>Kab tak (khali = hamesha)</label><input id="a_end" type="date"></div>
-          <div class="full"><label>"See details" button ka link (marzi)</label><input id="a_link" placeholder="https://..."></div>
-          <div class="full"><label>Popup ki tasveer (marzi)</label><input id="a_img" type="file" accept="image/*">
-            <img id="a_prev" alt="" style="display:none;max-width:240px;border-radius:12px;margin-top:8px"></div>
         </div>
-        <div class="row"><button id="a_save" class="btn">Publish</button> <button id="a_see" class="btn sec" type="button">Popup pehle dekhein</button>
-          <span class="muted">Har elaan app ki ghanti 🔔 mein aata hai. Popup sirf switch lagane par.</span></div>
+        <div class="row"><button id="a_save" class="btn">Publish</button></div>
       </div>
-      <div class="card"><h2>Announcements</h2>
+      <div class="card"><h2>Saare elaan</h2>
         <div class="tablewrap"><table><thead><tr><th>Date</th><th>Title</th><th>Status</th><th></th></tr></thead><tbody id="a_rows"></tbody></table></div>
       </div>
+      <div class="card"><h2 id="tickFormTitle">Aik line ki khabar / ایک لائن کی خبر</h2>
+        <p class="muted">Chhoti khabar, sirf aik line. Ghanti 🔔 mein elaan ke upar hare khane mein aati hai. (Pehle is ka naam "Chalti line" tha.)</p>
+        <div class="grid">
+          <div style="grid-column:1/-1"><label>Urdu text *</label><input id="t_ur" class="urdu" dir="rtl" maxlength="200" placeholder="مثلاً: گندم کی سرکاری قیمت کا اعلان..."></div>
+          <div style="grid-column:1/-1"><label>English text (optional)</label><input id="t_en" maxlength="200" placeholder="e.g. Govt wheat price announced..."></div>
+          <div><label>Tarteeb (chhota number pehle)</label><input id="t_order" type="number" value="1"></div>
+          <div style="align-self:end"><label><input id="t_active" type="checkbox" checked style="width:auto"> Active (app mein dikhe)</label></div>
+        </div>
+        <div class="row"><button id="t_save" class="btn">Save line</button> <button id="t_cancel" class="btn sec hide">Cancel</button></div>
+      </div>
+      <div class="card"><h2>Saari khabrein</h2>
+        <div class="tablewrap"><table><thead><tr><th>#</th><th>Text</th><th>Status</th><th></th></tr></thead><tbody id="t_rows"></tbody></table></div>
+      </div>
+    
     </section>
 
     <!-- GUIDES -->
@@ -299,23 +332,6 @@
       </div>
       <div class="card"><h2>App mein products (sab dukanein)</h2>
         <div class="tablewrap"><table><thead><tr><th>Dukan</th><th>Product</th><th>Qeemat</th><th></th></tr></thead><tbody id="pd_rows"></tbody></table></div>
-      </div>
-    </section>
-
-    <!-- TICKER (scrolling text line on app Home) -->
-    <section id="tab-tick" class="hide">
-      <div class="card"><h2 id="tickFormTitle">Nayi chalti line / چلتی لائن</h2>
-        <p class="muted">Sirf likhai (tasveer nahi). App mein ghanti (🔔) ke andar sab se upar nazar aati hai, aur ghanti par ginti aa jati hai.</p>
-        <div class="grid">
-          <div style="grid-column:1/-1"><label>Urdu text *</label><input id="t_ur" class="urdu" dir="rtl" maxlength="200" placeholder="مثلاً: گندم کی سرکاری قیمت کا اعلان..."></div>
-          <div style="grid-column:1/-1"><label>English text (optional)</label><input id="t_en" maxlength="200" placeholder="e.g. Govt wheat price announced..."></div>
-          <div><label>Tarteeb (chhota number pehle)</label><input id="t_order" type="number" value="1"></div>
-          <div style="align-self:end"><label><input id="t_active" type="checkbox" checked style="width:auto"> Active (app mein dikhe)</label></div>
-        </div>
-        <div class="row"><button id="t_save" class="btn">Save line</button> <button id="t_cancel" class="btn sec hide">Cancel</button></div>
-      </div>
-      <div class="card"><h2>Saari lines</h2>
-        <div class="tablewrap"><table><thead><tr><th>#</th><th>Text</th><th>Status</th><th></th></tr></thead><tbody id="t_rows"></tbody></table></div>
       </div>
     </section>
 
@@ -669,6 +685,7 @@ function renderHome() {
   const last = rates.length ? rates[0].date : "";
   const rows = [
     ["Promotions: " + (live.length ? live.map(p => p.title).join(", ") : "koi nahi"), live.length ? (live[0].endDate ? live[0].endDate + " tak" : "hamesha") : "", "promo"],
+    ["Popup: " + (popups.filter(p => popState(p)[0] === "Chal raha hai").map(p => p.titleEn || p.titleUr).join(", ") || "koi nahi"), "", "pop"],
     [`YouTube: ${videos.length} videos`, `${videos.filter(v => v.g !== 0).length} guide slide mein, ${videos.filter(v => v.p === 1).length} promotion ki jagah`, "yt"],
     ["Season ki faslein: " + (sc.length ? sc.map(cn).join(", ") : "app khud chunti hai"), "", "season"],
     [`Guides: ${guides.filter(g => g.published !== false).length} app mein`, "", "guides"],
@@ -774,56 +791,104 @@ $("m_save").onclick = async () => {
   } catch (err) { flash("Save nahi hua: " + err.message, false); }
 };
 
-// ---------- announcements ----------
-let anns = [];
+// ---------- announcements (bell) + popups: one collection, "popup" tells them apart ----------
+let anns = [], popups = [];
 async function loadAnn() {
   const snap = await getDocs(collection(db, "announcements"));
-  anns = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  const d = today(), when = (a) => a.startDate && a.startDate > d ? a.startDate + " se" : a.endDate && a.endDate < d ? "waqt khatam" : a.endDate ? a.endDate + " tak" : "";
-  $("a_rows").innerHTML = anns.map(a => `<tr><td>${esc(String(a.createdAt).slice(0,10))}</td><td class="urdu" style="text-align:right">${esc(a.titleUr)}${a.popup ? `<br><span class="pill" dir="ltr">Bara popup</span>` : ""}${when(a) ? ` <span class="muted" dir="ltr">${esc(when(a))}</span>` : ""}</td>
+  const all = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  anns = all.filter(a => !a.popup); popups = all.filter(a => a.popup);
+  $("a_rows").innerHTML = anns.map(a => `<tr><td>${esc(String(a.createdAt).slice(0,10))}</td><td class="urdu" style="text-align:right">${esc(a.titleUr)}</td>
     <td><span class="pill ${a.active === false ? "off" : ""}">${a.active === false ? "Hidden" : "Active"}</span></td>
     <td style="white-space:nowrap"><button class="btn sec sm" data-toggle="${a.id}">${a.active === false ? "Show" : "Hide"}</button>
     <button class="btn red sm" data-del="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Abhi koi elaan nahi.</td></tr>`;
-  renderStats();
+  renderStats(); renderPops();
 }
-let annImg = "";
-function showAnnImg() { $("a_prev").style.display = annImg ? "" : "none"; if (annImg) $("a_prev").src = annImg; }
-$("a_img").onchange = async (e) => {
-  const f = e.target.files[0]; annImg = ""; showAnnImg(); if (!f) return;
-  try { annImg = await shrinkImage(f); showAnnImg(); } catch (err) { $("a_img").value = ""; flash(err.message, false); }
+$("a_save").onclick = async () => {
+  const titleUr = $("a_titleUr").value.trim(); if (!titleUr) return flash("Urdu title lazmi hai.", false);
+  try {
+    await addDoc(collection(db, "announcements"), { titleUr, bodyUr: $("a_bodyUr").value.trim(), titleEn: $("a_titleEn").value.trim(),
+      bodyEn: $("a_bodyEn").value.trim(), popup: false, active: true, createdAt: new Date().toISOString() });
+    ["a_titleUr","a_bodyUr","a_titleEn","a_bodyEn"].forEach(i => $(i).value = "");
+    flash("Elaan publish ho gaya ✅"); loadAnn();
+  } catch (err) { flash("Error: " + err.message, false); }
 };
-$("a_see").onclick = () => {
-  const t = $("a_titleUr").value.trim() || $("a_titleEn").value.trim(), b = $("a_titleUr").value.trim() ? $("a_bodyUr").value.trim() : $("a_bodyEn").value.trim();
+async function annAction(e) {
+  const t = e.target;
+  try {
+    if (t.dataset.toggle) { const a = [...anns, ...popups].find(x => x.id === t.dataset.toggle); await updateDoc(doc(db, "announcements", a.id), { active: a.active === false }); loadAnn(); }
+    if (t.dataset.del && confirm("Delete?")) {
+      const id = t.dataset.del; if (editPop && editPop.id === id) resetPop();
+      await deleteDoc(doc(db, "announcements", id)); await deleteDoc(doc(db, "branding", "ann_" + id)); loadAnn();
+    }
+    if (t.dataset.pedit) startEditPop(t.dataset.pedit);
+  } catch (err) { flash("Error: " + err.message, false); }
+}
+$("a_rows").onclick = annAction; $("pp_rows").onclick = annAction;
+
+// ---------- popups ----------
+let editPop = null, popImg = "", popImgNew = false; const popPics = {};
+const POPF = { titleUr: "pp_titleUr", bodyUr: "pp_bodyUr", titleEn: "pp_titleEn", bodyEn: "pp_bodyEn", startDate: "pp_start", endDate: "pp_end", link: "pp_link" };
+// Picture of a popup (kept apart from its text), read once per change.
+async function popPic(a) {
+  if (!a.imageAt) return "";
+  const k = a.id + a.imageAt;
+  if (!(k in popPics)) { const d = await getDoc(doc(db, "branding", "ann_" + a.id)); popPics[k] = d.exists() ? String(d.data().image || "") : ""; }
+  return popPics[k];
+}
+function popState(a) {
+  const d = today();
+  return a.active === false ? ["Band", "off"] : a.endDate && a.endDate < d ? ["Waqt khatam", "off"] : a.startDate && a.startDate > d ? ["Baari baqi", "wait"] : ["Chal raha hai", ""];
+}
+function renderPops() {
+  $("pp_rows").innerHTML = popups.map(a => { const [t, c] = popState(a); return `<div class="poprow"><img data-pic="${a.id}" alt=""><div class="tx"><b class="urdu" dir="auto">${esc(a.titleUr)}</b>${a.titleEn ? `<br>${esc(a.titleEn)}` : ""}
+    <br><span class="muted">${esc(a.startDate || String(a.createdAt).slice(0, 10))} se ${a.endDate ? esc(a.endDate) + " tak" : "hamesha"}</span></div>
+    <span class="pill ${c}">${t}</span><span class="acts"><button class="btn sec sm" data-pedit="${a.id}">Edit</button> <button class="btn sec sm" data-toggle="${a.id}">${a.active === false ? "Chalayen" : "Band karein"}</button> <button class="btn red sm" data-del="${a.id}">Delete</button></span></div>`; }).join("")
+    || `<p class="muted">Abhi koi popup nahi.</p>`;
+  popups.forEach(async a => { try { const p = await popPic(a), i = document.querySelector(`[data-pic="${a.id}"]`); if (p && i && p.startsWith("data:image/")) { i.src = p; i.style.visibility = "visible"; } } catch {} });
+}
+function showPopImg() { $("pp_prev").style.display = popImg ? "" : "none"; if (popImg) $("pp_prev").src = popImg; $("pp_imgClear").classList.toggle("hide", !popImg); }
+function resetPop() {
+  editPop = null; popImg = ""; popImgNew = false; $("pp_img").value = ""; Object.values(POPF).forEach(i => $(i).value = ""); showPopImg();
+  $("popFormTitle").textContent = "Naya popup"; $("pp_cancel").classList.add("hide"); $("pp_note").classList.add("hide"); $("pp_save").textContent = "Publish";
+}
+async function startEditPop(id) {
+  const a = popups.find(x => x.id === id); if (!a) return;
+  const pic = await popPic(a);
+  resetPop(); editPop = a; popImg = pic; showPopImg();
+  for (const k in POPF) $(POPF[k]).value = a[k] || "";
+  $("popFormTitle").textContent = "Popup edit"; $("pp_cancel").classList.remove("hide"); $("pp_note").classList.remove("hide"); $("pp_save").textContent = "Save";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("pp_cancel").onclick = resetPop;
+$("pp_imgClear").onclick = () => { popImg = ""; popImgNew = true; $("pp_img").value = ""; showPopImg(); };
+$("pp_img").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { popImg = await shrinkImage(f); popImgNew = true; showPopImg(); } catch (err) { $("pp_img").value = ""; flash(err.message, false); }
+};
+$("pp_see").onclick = () => {
+  const ur = $("pp_titleUr").value.trim(), t = ur || $("pp_titleEn").value.trim(), b = $(ur ? "pp_bodyUr" : "pp_bodyEn").value.trim();
   if (!t) return flash("Pehle title likhein.", false);
   const v = document.createElement("div"); v.id = "popView";
-  v.innerHTML = `<div><button class="x" type="button" aria-label="Band karein">✕</button>${annImg ? `<img src="${annImg}" alt="">` : `<div style="height:110px;background:#E1F0DE;display:flex;align-items:center;justify-content:center;font-size:48px">📢</div>`}
-    <div style="padding:16px 18px" dir="auto"><h3 style="margin:0 0 6px;font-size:20px" dir="auto">${esc(t)}</h3><p style="margin:0;line-height:1.6;white-space:pre-line" dir="auto">${esc(b)}</p>${$("a_link").value.trim() ? `<button class="btn" type="button" style="width:100%;margin-top:14px;border-radius:24px">تفصیل دیکھیں</button>` : ""}
+  v.innerHTML = `<div><button class="x" type="button" aria-label="Band karein">✕</button>${popImg ? `<img src="${popImg}" alt="">` : `<div style="height:110px;background:#E1F0DE;display:flex;align-items:center;justify-content:center;font-size:48px">📢</div>`}
+    <div style="padding:16px 18px" dir="auto"><h3 style="margin:0 0 6px;font-size:20px" dir="auto">${esc(t)}</h3><p style="margin:0;line-height:1.6;white-space:pre-line" dir="auto">${esc(b)}</p>${$("pp_link").value.trim() ? `<button class="btn" type="button" style="width:100%;margin-top:14px;border-radius:24px">تفصیل دیکھیں</button>` : ""}
     <p class="muted" style="margin:14px 0 0">☐ یہ مجھے دوبارہ نہ دکھائیں</p></div></div>`;
   v.onclick = (e) => { if (e.target === v || e.target.className === "x") v.remove(); };
   document.body.append(v);
 };
-$("a_save").onclick = async () => {
-  const titleUr = $("a_titleUr").value.trim(); if (!titleUr) return flash("Urdu title lazmi hai.", false);
-  const popup = $("a_popup").checked, startDate = $("a_start").value, endDate = $("a_end").value, link = $("a_link").value.trim();
-  if (link && !/^https:\/\/\S+$/.test(link)) return flash("Link https:// se shuru ho.", false);
-  if (startDate && endDate && endDate < startDate) return flash("'Kab tak' ki tareekh 'Kab se' ke baad ki ho.", false);
-  if (annImg && !popup) return flash("Tasveer sirf popup mein aati hai. 'Bara popup dikhayen' par tick karein.", false);
+$("pp_save").onclick = async () => {
+  const x = {}; for (const k in POPF) x[k] = $(POPF[k]).value.trim();
+  if (!x.titleUr) return flash("Urdu title lazmi hai.", false);
+  if (x.link && !/^https:\/\/\S+$/.test(x.link)) return flash("Link https:// se shuru ho.", false);
+  if (x.startDate && x.endDate && x.endDate < x.startDate) return flash("'Kab tak' ki tareekh 'Kab se' ke baad ki ho.", false);
+  const old = editPop, now = new Date().toISOString();
   try {
-    const ref = doc(collection(db, "announcements")), now = new Date().toISOString();
+    const ref = old ? doc(db, "announcements", old.id) : doc(collection(db, "announcements")), pic = doc(db, "branding", "ann_" + ref.id);
+    const changed = popImgNew || !old;
     // Picture first: the app must never find a popup whose picture is missing.
-    if (annImg) await setDoc(doc(db, "branding", "ann_" + ref.id), { image: annImg, updatedAt: now });
-    await setDoc(ref, { titleUr, bodyUr: $("a_bodyUr").value.trim(), titleEn: $("a_titleEn").value.trim(),
-      bodyEn: $("a_bodyEn").value.trim(), popup, startDate, endDate, link, imageAt: annImg ? now : "", active: true, createdAt: now });
-    ["a_titleUr","a_bodyUr","a_titleEn","a_bodyEn","a_start","a_end","a_link","a_img"].forEach(i => $(i).value = "");
-    $("a_popup").checked = false; annImg = ""; showAnnImg();
-    flash("Elaan publish ho gaya ✅"); loadAnn();
-  } catch (err) { flash("Error: " + err.message, false); }
-};
-$("a_rows").onclick = async (e) => {
-  const t = e.target;
-  try {
-    if (t.dataset.toggle) { const a = anns.find(x => x.id === t.dataset.toggle); await updateDoc(doc(db, "announcements", a.id), { active: a.active === false }); loadAnn(); }
-    if (t.dataset.del && confirm("Delete?")) { await deleteDoc(doc(db, "announcements", t.dataset.del)); await deleteDoc(doc(db, "branding", "ann_" + t.dataset.del)); loadAnn(); }
+    if (changed && popImg) await setDoc(pic, { image: popImg, updatedAt: now });
+    await setDoc(ref, { ...x, popup: true, imageAt: changed ? (popImg ? now : "") : old.imageAt || "", active: old ? old.active !== false : true, createdAt: old ? old.createdAt : now });
+    if (old && changed && !popImg) await deleteDoc(pic);
+    resetPop(); flash(old ? "Popup save ho gaya ✅" : "Popup publish ho gaya ✅"); loadAnn();
   } catch (err) { flash("Error: " + err.message, false); }
 };
 
@@ -1457,10 +1522,10 @@ async function loadTicker() {
     <td style="white-space:nowrap"><button class="btn sec sm" data-tedit="${t.id}">Edit</button>
     <button class="btn sec sm" data-ttog="${t.id}">${t.active === false ? "Show" : "Hide"}</button>
     <button class="btn red sm" data-tdel="${t.id}">Delete</button></td></tr>`).join("")
-    || `<tr><td colspan="4" class="muted">Abhi koi line nahi.</td></tr>`;
+    || `<tr><td colspan="4" class="muted">Abhi koi khabar nahi.</td></tr>`;
 }
 function resetTick() { editTick = null; $("t_ur").value = ""; $("t_en").value = ""; $("t_order").value = tickLines.length + 1;
-  $("t_active").checked = true; $("tickFormTitle").textContent = "Nayi chalti line / چلتی لائن"; $("t_cancel").classList.add("hide"); }
+  $("t_active").checked = true; $("tickFormTitle").textContent = "Aik line ki khabar / ایک لائن کی خبر"; $("t_cancel").classList.add("hide"); }
 $("t_cancel").onclick = resetTick;
 $("t_save").onclick = async () => {
   const ur = $("t_ur").value.trim(), en = $("t_en").value.trim();
