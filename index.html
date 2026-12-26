@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kisan Dost – Admin</title>
+<title>Kisan Guide – Admin</title>
 <meta name="robots" content="noindex">
 <style>
   :root { --g:#2E7D32; --gd:#1B5E20; --bg:#F4F7F2; --mut:#5F6B5F; --line:#DDE5D8; --red:#C62828; }
@@ -82,7 +82,7 @@
 <body>
 <header>
   <button id="menuBtn" aria-label="Menu">☰</button>
-  <h1>Kisan Dost Dashboard <small>Developed by HaZu</small></h1>
+  <h1>Kisan Guide Dashboard <small>Developed by HaZu</small></h1>
   <span id="who" class="hide"></span>
   <button id="logout" class="btn sec sm hide" style="background:#fff">Logout</button>
 </header>
@@ -1351,7 +1351,7 @@ function contact(p, email, text) {
   return `${ph ? `<a href="tel:${ph}">📞 ${esc(p)}</a><br><a href="https://wa.me/${waNum(p)}?text=${t}" target="_blank" rel="noopener">💬 WhatsApp</a><br>` : ""}${email ? `<a href="mailto:${esc(email)}?subject=Kisan%20Dost&body=${t}">✉️ ${esc(email)}</a>` : ""}`;
 }
 function renderPremReqs() {
-  $("pm_reqs").innerHTML = premReqs().map(f => `<tr><td><b>${esc(f.name || "—")}</b></td><td>${contact(f.phone, f.email, "Assalam o alaikum! Kisan Dost Premium ke bare mein baat karni thi.")}</td>
+  $("pm_reqs").innerHTML = premReqs().map(f => `<tr><td><b>${esc(f.name || "—")}</b></td><td>${contact(f.phone, f.email, "Assalam o alaikum! Kisan Guide Premium ke bare mein baat karni thi.")}</td>
     <td>${esc(String(f.createdAt || "").slice(0, 10))}</td><td style="white-space:nowrap"><button class="btn sm" data-prpick="${f.id}">Chunein</button> <button class="btn sec sm" data-prdone="${f.id}">Ho gaya</button></td></tr>`).join("")
     || `<tr><td colspan="4" class="muted">Abhi koi darkhwast nahi.</td></tr>`;
 }
@@ -1380,7 +1380,7 @@ async function loadDel() {
   $("delCount").style.display = dels.length ? "" : "none"; $("delCount").textContent = dels.length;
   $("dl_rows").innerHTML = dels.map(x => {
     const due = delDue(x), left = Math.ceil((delDate(x) - Date.now()) / 864e5);
-    const msg = `Assalam o alaikum${x.name ? " " + x.name : ""}! Aap ne Kisan Dost ka account delete karne ki darkhwast di hai. Agar koi masla aa raha hai to batayein, hum hal kar dete hain.`;
+    const msg = `Assalam o alaikum${x.name ? " " + x.name : ""}! Aap ne Kisan Guide ka account delete karne ki darkhwast di hai. Agar koi masla aa raha hai to batayein, hum hal kar dete hain.`;
     const act = x.cleaned
       ? `<a class="btn sec sm" href="https://console.firebase.google.com/project/kisan-dost-f6742/authentication/users" target="_blank" rel="noopener">2) Login mitayen</a> <button class="btn sm" data-dlend="${x.id}">3) Ho gaya</button>`
       : (due ? `<button class="btn red sm" data-dlgo="${x.id}">1) Data mita dein</button>` : `<span class="muted">Abhi intezar</span>`);
@@ -1513,7 +1513,7 @@ $("u_csv").onclick = () => {
   const csv = "\uFEFF" + [cols.join(","), ...filteredUsers().map(u => cols.map(c => q(c === "crops" ? cropNames(u.crops) : u[c])).join(","))].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `kisan-dost-users-${today()}.csv`; a.click();
+  a.download = `kisan-guide-users-${today()}.csv`; a.click();
 };
 
 
